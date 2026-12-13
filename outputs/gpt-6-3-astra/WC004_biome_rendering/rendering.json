@@ -1,0 +1,983 @@
+{
+  "mountains": {
+    "biome": "mountains",
+    "aliases": [
+      "Snow mountains"
+    ],
+    "entities": {
+      "alpine_peak_silhouette": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "h=max(h,top-(top-10)*dist+2.8*ridge+1.6*f+.7*hash(x,z));",
+        "motion_evidence": ""
+      },
+      "summit_snow_blocks": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(h>27+4*n+2.5*m+2*f||h<21&&n<.3?0xf6fbff:n>.2?0x8994a3:0x717e93;)",
+        "motion_evidence": ""
+      },
+      "snow_over_stone": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===1)return h>27+4*n+2.5*m+2*f||h<21&&n<.3?0xf6fbff:n>.2?0x8994a3:0x717e93;",
+        "motion_evidence": ""
+      },
+      "snowline_gradient": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "h=mix(1,h,smooth(0,6,shore));",
+        "motion_evidence": ""
+      },
+      "packed_ice_or_powder": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===2)return n+.4*m<-.88?0xb2cbd2:0xe6f5ff;",
+        "motion_evidence": ""
+      },
+      "summit_blizzard_windsheet": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "blowing",
+        "look_evidence": "weather(-32,-28,31,19,9,34,.22,'snow');",
+        "motion_evidence": "const u=cx+(b-.5)*w+(snow?sin(t+e*TAU):.42)*p,v=z+(c-.5)*d;"
+      },
+      "meltwater_descent": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "flowing",
+        "look_evidence": "channel([[-16,-53,32,.8],[-14,-45,22,1.1],[-21,-38,17,1.4],[-18,-33,16,1.6],[-24,-26,15,1.9],[-35,-24,15,2],[-40,-17,15,2.1],[-38,-13,15,3.2],[-38,-11,5,3.3],[-40,-6,5,4.8],[-33,1,4,2],[-23,2,3,2],[-18,10,2,2.4],[-6,15,2,2.4],[-5,21,2,2.6],[-13,26,2,2.7],[-16,33,1,3],[-15,42,0,4.4],[-18,54,0,6]]);",
+        "motion_evidence": "foam.push([x+dx*.57,z+dz*.57,low,h]);"
+      },
+      "cold_water_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(fluid==='river')return n+.3*m>.2?0x26cceb:0x139fd9;",
+        "motion_evidence": ""
+      },
+      "lower_rock_exposure": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "else if(b===1)c=n>0?0x8893a4:0x707c91;",
+        "motion_evidence": ""
+      },
+      "alpine_fauna_grounded": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(6,14);",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      }
+    },
+    "must_not_present": {
+      "rain_on_peaks": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "sandstorm_on_peaks": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "jungle_canopy_on_peaks": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "lava_on_summit": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      }
+    }
+  },
+  "forest": {
+    "biome": "forest",
+    "aliases": [
+      "forest",
+      "conifer",
+      "conifer_forest",
+      "conifers",
+      "pine",
+      "spruce",
+      "taiga",
+      "SNOWF",
+      "CON",
+      "CONIF",
+      "Snowy Conifer Forest",
+      "Snow Forest"
+    ],
+    "entities": {
+      "pine_cone_silhouette": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(k===2){",
+        "motion_evidence": ""
+      },
+      "canopy_snow_cap": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "r(9-w,2+i*3,2*w-2,2,snow)}r(7,1,2,2,snow)",
+        "motion_evidence": ""
+      },
+      "snow_over_ground": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===1)return h>27+4*n+2.5*m+2*f||h<21&&n<.3?0xf6fbff:n>.2?0x8994a3:0x717e93;",
+        "motion_evidence": ""
+      },
+      "understory_fern_clump": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in forest scope",
+        "motion_evidence": ""
+      },
+      "foothill_shelf_elevation": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "h+=rise*shelf*(13+2*n+m)+smooth(-32,-56,z)*shelf*4;",
+        "motion_evidence": ""
+      },
+      "cold_foliage_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const pine='147357',",
+        "motion_evidence": ""
+      },
+      "cloud_deck_layer": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "box(a*w,range(0,2.55),b*d,w*range(.32,.57)*size,range(1,3.4)*size,d*range(.48,.96),j<3?0xbcd1ea:0xf8fcff,clouds)",
+        "motion_evidence": "cloud.position.set(drift(t),y+sin(t*.32+z)*.5,z);"
+      },
+      "snowfall_particles": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "falling",
+        "look_evidence": "effect(round(w*d*(snow?1.25:1.65)),snow?0xfafdff:0x7ecaff,snow?.92:.56,(mesh,t,day,season,points)=>{",
+        "motion_evidence": "stamp(mesh,i,u,mix(cy,ground,p),v,r,snow?.24:1.24,r)"
+      },
+      "forest_fauna_idle": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "n/a",
+        "look_evidence": "not in forest scope",
+        "motion_evidence": ""
+      },
+      "podzol_or_coarse_dirt": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in forest scope",
+        "motion_evidence": ""
+      }
+    },
+    "must_not_present": {
+      "blizzard_as_forest_weather": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "rain_as_forest_climate": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "pink_blossom_forest": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "cactus_in_forest": {
+        "found": false,
+        "evidence": "not in forest scope"
+      }
+    }
+  },
+  "highlands": {
+    "biome": "highlands",
+    "aliases": [
+      "Highlands"
+    ],
+    "entities": {
+      "open_upland_plain": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "['Highlands',33,16,-25,81,.32,.64],",
+        "motion_evidence": ""
+      },
+      "grass_over_stone": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===3)return n+m*.5>.79?0x969b84:q<0?0x839f56:0xa3b769;",
+        "motion_evidence": ""
+      },
+      "exposed_granite_render": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const granite=[0x465065,0x535c70,0x3d485e,0x606675,0x4b5063];",
+        "motion_evidence": ""
+      },
+      "sparse_scrub_cube": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const ht=range(.33,b===4||b===5?1.8:.94);",
+        "motion_evidence": ""
+      },
+      "tussock_grass_clump": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "box(a,h+w,d,.32,.26,.32,col)",
+        "motion_evidence": ""
+      },
+      "cool_grass_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===3)return n+m*.5>.79?0x969b84:q<0?0x839f56:0xa3b769;",
+        "motion_evidence": ""
+      },
+      "highland_mist_hang": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "weather(34,-19,29,16,9,39,.78,'mist');",
+        "motion_evidence": "cloud.position.set(drift(t),y+sin(t*.32+z)*.5,z);"
+      },
+      "light_drizzle_rain": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "falling",
+        "look_evidence": "weather(-60,-6,26,21,11,30,.28,'rain');",
+        "motion_evidence": "stamp(mesh,i,u,mix(cy,ground,p),v,r,snow?.24:1.24,r)"
+      },
+      "headwater_rill_flow": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "flowing",
+        "look_evidence": "channel([[37,-38,19,.7],[30,-30,16,1],[21,-32,16,1],[14,-29,15,1.2],[8,-34,16,1.1]]);",
+        "motion_evidence": "p.y=mix(nodes[a][2],nodes[a+1][2],k-a);"
+      },
+      "highland_fauna_idle": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(6,14);",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      }
+    },
+    "must_not_present": {
+      "dense_pine_highland": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "sandstorm_highland": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "blizzard_highland": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      }
+    }
+  },
+  "jungle": {
+    "biome": "jungle",
+    "aliases": [
+      "Rainforest"
+    ],
+    "entities": {
+      "dense_canopy_tower": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const jungle=type===4;",
+        "motion_evidence": ""
+      },
+      "hanging_vines_on_trunks": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if((jungle||wet)&&random()<.6){",
+        "motion_evidence": ""
+      },
+      "cocoa_melon_or_bamboo": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      },
+      "lush_foliage_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "jungle?[0x168d3e,0x159342,0x0e753c,0x2cad38,0x169756,0x0c8348]:",
+        "motion_evidence": ""
+      },
+      "pond_still_surface": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      },
+      "waterfall_cascade": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "falling",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      },
+      "rain_shaft_fall": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "falling",
+        "look_evidence": "weather(-60,-6,26,21,11,30,.28,'rain');",
+        "motion_evidence": "const p=frac(t*(snow?.14:1.18)+a),u=cx+(b-.5)*w+(snow?sin(t+e*TAU):.42)*p,v=z+(c-.5)*d;"
+      },
+      "rising_mist_after_rain": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "rising",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      },
+      "jungle_fauna_ground": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "grounded",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      },
+      "canopy_bird_motion": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "pulsing",
+        "look_evidence": "not in jungle scope",
+        "motion_evidence": ""
+      }
+    },
+    "must_not_present": {
+      "snow_in_jungle": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "cactus_jungle": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "pink_grove_jungle": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      }
+    }
+  },
+  "swamp": {
+    "biome": "swamp",
+    "aliases": [
+      "swamp",
+      "marsh",
+      "bog",
+      "wetland",
+      "bayou",
+      "SWA",
+      "SWAMP",
+      "Backwater Swamp"
+    ],
+    "entities": {
+      "mangrove_prop_root": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "for(let i of [4,8,11]){let y=i===8?1:4;r(i,y+3,1,9-y,'94c542');r(i-1,y,2,5,'b87836');r(i-1,y,1,3,'e4ac5c')}",
+        "motion_evidence": ""
+      },
+      "hanging_moss_drape": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in swamp scope",
+        "motion_evidence": ""
+      },
+      "lily_pad_float": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(g.fluid==='bog'&&random()<.17){",
+        "motion_evidence": ""
+      },
+      "sugar_cane_shore": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in swamp scope",
+        "motion_evidence": ""
+      },
+      "murky_pool_surface": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "if(b===5)return 0x738b37;",
+        "motion_evidence": ""
+      },
+      "olive_water_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(fluid==='bog')return n<-.4?0x24594c:0x497765;",
+        "motion_evidence": ""
+      },
+      "mud_bank_render": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===5){h=4+1.8*n+1.3*m+f*.5;if(h<4.7){fluid='bog';h=3}}",
+        "motion_evidence": ""
+      },
+      "mud_floor_recipe": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===5&&abs(z+23+2*m)<1.8&&x>=-80&&x<=-62){fluid='bog';h=min(h,3)}",
+        "motion_evidence": ""
+      },
+      "swamp_mist_low": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "weather(34,-19,29,16,9,39,.78,'mist');",
+        "motion_evidence": "cloud.position.set(drift(t),y+sin(t*.32+z)*.5,z);"
+      },
+      "marsh_fauna_idle": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(5,5,'fox');",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      }
+    },
+    "must_not_present": {
+      "turquoise_ocean_swamp": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      },
+      "cactus_swamp": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      },
+      "snow_swamp": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      }
+    }
+  },
+  "grove": {
+    "biome": "grove",
+    "aliases": [
+      "grove",
+      "flowering_grove",
+      "orchard",
+      "blossom",
+      "GRO",
+      "GROVE",
+      "Flowering Grove"
+    ],
+    "entities": {
+      "pink_blossom_canopy": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const pink=type===7,wet=type===5,jungle=type===4;",
+        "motion_evidence": ""
+      },
+      "cherry_trunk_render": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "part(0,ht*.5,0,.85,ht+.4,.85,wood);",
+        "motion_evidence": ""
+      },
+      "pink_petal_ground": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===7)return n+m*.4<-.35?0xe19799:n>.3?0xffb6bd:0xf6a1b1;",
+        "motion_evidence": ""
+      },
+      "pink_foliage_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const leaf=pick(pink?[0xff68a1,0xf779ad,0xff95c6,0xf75191,0xffb3d6]:",
+        "motion_evidence": ""
+      },
+      "moist_basin_bowl": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in grove scope",
+        "motion_evidence": ""
+      },
+      "feeder_stream_flow": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "n/a",
+        "look_evidence": "not in grove scope",
+        "motion_evidence": ""
+      },
+      "petal_drift_particles": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "falling",
+        "look_evidence": "effect(102,0xffb1d7,.93,(mesh,t,day,s,points)=>{",
+        "motion_evidence": "stamp(mesh,i,x,(cell(x,z)?.h||0)+8*frac(t*-.2+d),z,.22,.15,.22)"
+      },
+      "soft_warm_mist": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "weather(34,-19,29,16,9,39,.78,'mist');",
+        "motion_evidence": "cloud.position.set(drift(t),y+sin(t*.32+z)*.5,z);"
+      },
+      "grove_fauna_graze": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "n/a",
+        "look_evidence": "not in grove scope",
+        "motion_evidence": ""
+      },
+      "bee_pollinator_buzz": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "n/a",
+        "look_evidence": "not in grove scope",
+        "motion_evidence": ""
+      }
+    },
+    "must_not_present": {
+      "pine_grove": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "cactus_grove": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "mangrove_grove": {
+        "found": false,
+        "evidence": "not in grove scope"
+      }
+    }
+  },
+  "grassland": {
+    "biome": "grassland",
+    "aliases": [
+      "grassland",
+      "grasslands",
+      "plains",
+      "prairie",
+      "meadow",
+      "savanna",
+      "GRA",
+      "GRASS",
+      "Central Grasslands",
+      "Grassland Plateau"
+    ],
+    "entities": {
+      "open_meadow_green": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===6)return q+n*.6>.45?0xa1d447:n+m*.3<-.3?0x6bbb36:0x83c83c;",
+        "motion_evidence": ""
+      },
+      "grass_over_dirt": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(h-y<=3)c=0x855439",
+        "motion_evidence": ""
+      },
+      "scattered_oak_copse": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "part(0,ht,0,d,2.1,d,tint(leaf,.85));",
+        "motion_evidence": ""
+      },
+      "wildflower_yellow_white": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "box(a,h+w,d,.32,.26,.32,col)",
+        "motion_evidence": ""
+      },
+      "tall_grass_blade": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "box(a,h+w*.5,d,.1,w,.1,0x54932b);box(a,h+w,d,.32,.26,.32,col)",
+        "motion_evidence": ""
+      },
+      "olive_grass_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===6)return q+n*.6>.45?0xa1d447:n+m*.3<-.3?0x6bbb36:0x83c83c;",
+        "motion_evidence": ""
+      },
+      "river_bank_render": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(p&&h-low>1){",
+        "motion_evidence": ""
+      },
+      "tributary_river_flow": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "flowing",
+        "look_evidence": "if(fluid==='river')return n+.3*m>.2?0x26cceb:0x139fd9;",
+        "motion_evidence": "const [x,z,h,y]=foam[i>>2],p=frac(t*1.42+a);"
+      },
+      "clear_river_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(fluid==='river')return n+.3*m>.2?0x26cceb:0x139fd9;",
+        "motion_evidence": ""
+      },
+      "grassland_fauna_herd": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(6,14);",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      }
+    },
+    "must_not_present": {
+      "pink_canopy_grassland": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "jungle_density_grassland": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "cactus_grassland": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "blizzard_grassland": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      }
+    }
+  },
+  "delta": {
+    "biome": "delta",
+    "aliases": [
+      "Coast & ocean"
+    ],
+    "entities": {
+      "turquoise_shallow_band": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "return depth<1?0x70f6ec:depth<3?0x2ce2df:depth<5?0x13cbdc:depth<8?0x07abcf:depth<12?0x0788c4:depth<16?0x0864b4:0x114999",
+        "motion_evidence": ""
+      },
+      "deep_offshore_blue": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "return depth<1?0x70f6ec:depth<3?0x2ce2df:depth<5?0x13cbdc:depth<8?0x07abcf:depth<12?0x0788c4:depth<16?0x0864b4:0x114999",
+        "motion_evidence": ""
+      },
+      "sand_beach_bright": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "return shore<1.2?0xfff1bf:0xffdc91",
+        "motion_evidence": ""
+      },
+      "sand_seafloor_recipe": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(g.fluid==='ocean'&&g.shore> -3&&random()<.019){",
+        "motion_evidence": ""
+      },
+      "palm_frond_silhouette": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in delta scope",
+        "motion_evidence": ""
+      },
+      "kelp_or_seagrass": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "box(g.x,.015,g.z,.86,.07,.92,g.m>.22?0x19acae:0x2ccdbd);",
+        "motion_evidence": ""
+      },
+      "coral_reef_color": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in delta scope",
+        "motion_evidence": ""
+      },
+      "river_mouth_braid": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "flowing",
+        "look_evidence": "if(fluid==='delta')return 0x22dcd8;",
+        "motion_evidence": "foam.push([x+dx*.57,z+dz*.57,low,h]);"
+      },
+      "cliff_waterfall_fall": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "falling",
+        "look_evidence": "box(x,-l/2+.04,z,1.01,l,1.01,pick([0x1197ed,0x46dafa,0x2bb8ff,0x87ecff]),falls);",
+        "motion_evidence": "stamp(mesh,i,x,-l*v*v,z,.22,(1-v)*4+.3,.22)"
+      },
+      "coastal_fauna_motion": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(10,10,'crab');",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      }
+    },
+    "must_not_present": {
+      "cactus_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "lava_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "murky_swamp_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      }
+    }
+  },
+  "desert": {
+    "biome": "desert",
+    "aliases": [
+      "desert",
+      "dune",
+      "arid",
+      "DES",
+      "DESERT",
+      "Desert Basin",
+      "desert_mountain",
+      "desert_mtn",
+      "sandstone"
+    ],
+    "entities": {
+      "flat_basin_horizon": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const desert=v>19-.24*(u-30)+2*sin(u*.13)&&u>20-(v-24)*.15;",
+        "motion_evidence": ""
+      },
+      "sandstone_mesa_render": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "const mesas=[[70,24,17,10,9],[79,28,22,10,11],[83,17,14,8,9],[55,32,10,7,6],[65,41,12,7,6],[38,47,7,6,4]];",
+        "motion_evidence": ""
+      },
+      "sand_over_sandstone": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===8)return mesa>2?strata[(h+1)%7]:wash?0xc88942:n+q*.4>.42?0xffd370:n<-.36?0xeea940:0xf6bd55;",
+        "motion_evidence": ""
+      },
+      "cactus_column_arm": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "function cactus({x,z,h}){",
+        "motion_evidence": ""
+      },
+      "dead_bush_twig": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in desert scope",
+        "motion_evidence": ""
+      },
+      "dry_wash_channel": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "wash=abs(z-34-5*sin(x*.19)-n*2)<1.8*smooth(24,50,x)&&x<68&&mesa<1;",
+        "motion_evidence": ""
+      },
+      "sandstorm_dust_sheet": {
+        "looks_ok": false,
+        "moves_ok": false,
+        "axis": "n/a",
+        "look_evidence": "not in desert scope",
+        "motion_evidence": ""
+      },
+      "arid_fauna_idle": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "grounded",
+        "look_evidence": "herd(8,13,'fox');",
+        "motion_evidence": "mesh.position.set(x,h+.06*abs(sin(6*p)),z).addScaledVector(dir,.9*sin(p));"
+      },
+      "sand_ground_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(b===8)return mesa>2?strata[(h+1)%7]:wash?0xc88942:n+q*.4>.42?0xffd370:n<-.36?0xeea940:0xf6bd55;",
+        "motion_evidence": ""
+      },
+      "dry_grass_clump": {
+        "looks_ok": false,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "not in desert scope",
+        "motion_evidence": ""
+      }
+    },
+    "must_not_present": {
+      "rain_in_desert": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "perennial_river_desert": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "lava_desert": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "lush_snow_desert": {
+        "found": false,
+        "evidence": "not in desert scope"
+      }
+    }
+  },
+  "volcano": {
+    "biome": "volcano",
+    "aliases": [
+      "volcano"
+    ],
+    "entities": {
+      "volcano_cone_silhouette": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "h=5+q+n+m+38*pow(max(0,1-(r-5)/24),1.7);",
+        "motion_evidence": ""
+      },
+      "glowing_crater_mouth": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "pulsing",
+        "look_evidence": "if(summit<4.6+.38*m){h=41;lava=true}",
+        "motion_evidence": "const blast=pulse(t,16,.12,.41);fire.intensity=110+blast*580+24*sin(t*6);"
+      },
+      "basalt_over_ash": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "return lava?0xff4c00:obsidian?0x291b42:n>.32?0x49414a:n<-.35?0x27232e:0x39343e;",
+        "motion_evidence": ""
+      },
+      "lava_flow_stream": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "flowing",
+        "look_evidence": "for(const [angle,length,width] of [[.39,26,1.35],[1.33,26,1.6],[2.17,29,1.5],[2.84,23,1],[-1.4,23,1.4],[-.5,18,1],[-2.5,23,1]]){",
+        "motion_evidence": "box(x+dx*.506,(h+foot)/2,z+dz*.506,dx?.04:1,h-foot,dz?.04:1,pick([0xff3500,0xff5600,0xff8500]),bright);y=foot"
+      },
+      "lava_pool_glow": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "pulsing",
+        "look_evidence": "box(x,h+.021,z,1.008,.05,1.008,pick([0xff3700,0xff6900,0xffa500,0xff5400]),bright);",
+        "motion_evidence": "const size=.45+.35*sin(t*3+points[i][1]*TAU);"
+      },
+      "lava_orange_tint": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "return lava?0xff4c00:obsidian?0x291b42:n>.32?0x49414a:n<-.35?0x27232e:0x39343e;",
+        "motion_evidence": ""
+      },
+      "ash_plume_rise": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "rising",
+        "look_evidence": "effect(44,0x756976,.46,(mesh,t,day,s,points)=>{",
+        "motion_evidence": "stamp(mesh,i,77+v*v*15+(b-.5)*(5+12*v),43+v*32,-21+(d-.5)*(6+9*v),w,w*.95,w)"
+      },
+      "eruption_burst": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "rising",
+        "look_evidence": "effect(143,0xff610b,1,(mesh,t,day,s,points)=>{",
+        "motion_evidence": "stamp(mesh,i,77+r*cos(TAU*b),42+v*(1-v)*(17+blast*(32+38*c))-v*v*16,-21+r*sin(TAU*b),w,w,w)"
+      },
+      "volcanic_dust_fog": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "still",
+        "look_evidence": "effect(44,0x756976,.46,(mesh,t,day,s,points)=>{",
+        "motion_evidence": "stamp(mesh,i,77+v*v*15+(b-.5)*(5+12*v),43+v*32,-21+(d-.5)*(6+9*v),w,w*.95,w)"
+      },
+      "obsidian_quench_edge": {
+        "looks_ok": true,
+        "moves_ok": true,
+        "axis": "n/a",
+        "look_evidence": "if(g.obsidian)box(x,h+.17,z,.85,.36,.88,0x301c49)",
+        "motion_evidence": ""
+      }
+    },
+    "must_not_present": {
+      "rain_on_volcano": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "sandstone_volcano": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "snow_volcano": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "beach_volcano": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      }
+    }
+  }
+}

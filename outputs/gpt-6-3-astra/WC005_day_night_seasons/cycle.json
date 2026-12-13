@@ -1,0 +1,84 @@
+{
+  "biome": "cycle",
+  "aliases": [
+    "SOURCE_TOKEN"
+  ],
+  "entities": {
+    "sun_orbit": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const sun=new T.Sprite(new T.SpriteMaterial({map:sunTex,transparent:true,depthWrite:false}));",
+      "motion_evidence": "keyLight.position.set(-1.05*cos(angle),max(.28,abs(alt)),.53).setLength(219);"
+    },
+    "light_follows_sun": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "keyLight.color.set(0x87aaff).lerp(targetSun,day).lerp(color.set(0xff8c4b),dusk);",
+      "motion_evidence": "keyLight.intensity=.32+day*2.05;"
+    },
+    "night_dimming": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "keyLight.intensity=.32+day*2.05;",
+      "motion_evidence": "sky.intensity=.59+day*1.10;"
+    },
+    "dusk_dawn_tint": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "keyLight.color.set(0x87aaff).lerp(targetSun,day).lerp(color.set(0xff8c4b),dusk);",
+      "motion_evidence": "sky.color.set(0x788ccb).lerp(color.set(0xddeaff),day).lerp(color.set(0xffc6be),dusk*.46);"
+    },
+    "season_cycle": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "year=(year+dt/92)%4",
+      "motion_evidence": "if(season!==floor(year)){"
+    },
+    "season_world_tint": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const targetSun=new T.Color([0xfff3da,0xfff0c8,0xffddac,0xe2f2ff][season]);",
+      "motion_evidence": "keyLight.color.set(0x87aaff).lerp(targetSun,day).lerp(color.set(0xff8c4b),dusk);"
+    },
+    "season_modulates_weather": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const strength=active(t)*(snow?[.7,.36,.72,1]:[1,.68,.88,.57])[season];",
+      "motion_evidence": "const w=!ice&&g?.b!==8?0:(d>.72?d*6:.6);"
+    },
+    "cloud_drift_wrap": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const drift=t=>x+sin(t*.092+phase*6)*4;",
+      "motion_evidence": "cloud.position.set(drift(t),y+sin(t*.32+z)*.5,z);"
+    },
+    "sky_or_fog_day_cycle": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "sky.color.set(0x788ccb).lerp(color.set(0xddeaff),day).lerp(color.set(0xffc6be),dusk*.46);",
+      "motion_evidence": "sky.intensity=.59+day*1.10;"
+    },
+    "moon": {
+      "looks_ok": false,
+      "moves_ok": false,
+      "axis": "n/a",
+      "look_evidence": "not in cycle scope",
+      "motion_evidence": "not in cycle scope"
+    }
+  },
+  "must_not_present": {
+    "stars_or_atmosphere_dome": {
+      "found": false,
+      "evidence": "renderer.setClearColor(0);"
+    }
+  }
+}

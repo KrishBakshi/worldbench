@@ -1,0 +1,588 @@
+{
+  "mountains": {
+    "biome": "mountains",
+    "aliases": [
+      "Snow mountains"
+    ],
+    "must_present": {
+      "high_relief_peaks": {
+        "found": true,
+        "evidence": "h=max(h,top-(top-10)*dist+2.8*ridge+1.6*f+.7*hash(x,z));"
+      },
+      "summit_snow_blocks": {
+        "found": true,
+        "evidence": "if(h>27+4*n+2.5*m+2*f||h<21&&n<.3?0xf6fbff:n>.2?0x8994a3:0x717e93;"
+      },
+      "lower_slope_rock": {
+        "found": true,
+        "evidence": "if(k===3){r(4,8,11,6,rock);"
+      },
+      "meltwater_stream": {
+        "found": true,
+        "evidence": "channel([[-16,-53,32,.8],[-14,-45,22,1.1],[-21,-38,17,1.4],[-18,-33,16,1.6],[-24,-26,15,1.9],[-35,-24,15,2],[-40,-17,15,2.1],[-38,-13,15,3.2],[-38,-11,5,3.3],[-40,-6,5,4.8],[-33,1,4,2],[-23,2,3,2],[-18,10,2,2.4],[-6,15,2,2.4],[-5,21,2,2.6],[-13,26,2,2.7],[-16,33,1,3],[-15,42,0,4.4],[-18,54,0,6]]);"
+      },
+      "summit_blizzard": {
+        "found": true,
+        "evidence": "weather(-32,-28,31,19,9,34,.22,'snow');"
+      },
+      "alpine_fauna_spawn": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      }
+    },
+    "must_not_present": {
+      "dense_summit_forest": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "volcanic_leak": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "jungle_or_cactus": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      },
+      "desert_or_sand": {
+        "found": false,
+        "evidence": "not in mountains scope"
+      }
+    }
+  },
+  "forest": {
+    "biome": "forest",
+    "aliases": [
+      "Snowy Conifer Forest"
+    ],
+    "must_present": {
+      "dense_pine_silhouettes": {
+        "found": true,
+        "evidence": "for(let i=2;i>=0;i--){let w=2+i*2;r(8-w,3+i*3,2*w,3,pine);r(8-w,3+i*3,w,2,'35a487');r(9-w,2+i*3,2*w-2,2,snow)}"
+      },
+      "snow_on_canopy_cubes": {
+        "found": true,
+        "evidence": "r(9-w,2+i*3,2*w-2,2,snow)}r(7,1,2,2,snow)"
+      },
+      "snowfall_cloud_deck": {
+        "found": true,
+        "evidence": "weather(-32,-28,31,19,9,34,.22,'snow');weather(2,-26,28,14,8,29,.6,'snow');"
+      },
+      "foothill_in_front_of_peaks": {
+        "found": true,
+        "evidence": "h+=rise*shelf*(13+2*n+m)+smooth(-32,-56,z)*shelf*4;"
+      },
+      "forest_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(6,14);herd(4,6);herd(7,6);herd(2,7);herd(3,5);herd(5,5,'fox');herd(8,13,'fox');herd(10,10,'crab');"
+      },
+      "forest_floor_cover": {
+        "found": false,
+        "evidence": "not in forest scope"
+      }
+    },
+    "must_not_present": {
+      "blizzard_as_forest": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "jungle_or_pink": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "cactus_or_lava": {
+        "found": false,
+        "evidence": "not in forest scope"
+      },
+      "palms_or_desert": {
+        "found": false,
+        "evidence": "not in forest scope"
+      }
+    }
+  },
+  "highlands": {
+    "biome": "highlands",
+    "aliases": [
+      "Highlands"
+    ],
+    "must_present": {
+      "elevated_open_plain": {
+        "found": true,
+        "evidence": "h+=rise*shelf*(13+2*n+m)+smooth(-32,-56,z)*shelf*4;"
+      },
+      "exposed_stone": {
+        "found": true,
+        "evidence": "if(k===3){r(4,8,11,6,rock);"
+      },
+      "sparse_scrub_cubes": {
+        "found": true,
+        "evidence": "box(x,h+.23*w,z,w,.6*w,w*.87,c);"
+      },
+      "headwater_rills": {
+        "found": true,
+        "evidence": "channel([[37,-38,19,.7],[30,-30,16,1],[21,-32,16,1],[14,-29,15,1.2],[8,-34,16,1.1]]);"
+      },
+      "mist_particles": {
+        "found": true,
+        "evidence": "weather(34,-19,29,16,9,39,.78,'mist');"
+      },
+      "light_rain": {
+        "found": true,
+        "evidence": "weather(-60,-6,26,21,11,30,.28,'rain');"
+      },
+      "downslope_into_grove": {
+        "found": true,
+        "evidence": "h=mix(1,h,smooth(0,6,shore));"
+      },
+      "highland_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(6,14);"
+      },
+      "hardy_tussock_plants": {
+        "found": true,
+        "evidence": "box(x,h+ht/2,z,.39,ht,.35,c);box(x+.29,h+ht*.29,z+.15,.3,ht*.64,.3,tint(c,1.25))"
+      }
+    },
+    "must_not_present": {
+      "dense_pine_cover": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "jungle_or_pink": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "cactus_or_desert": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "blizzard_or_lava": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      },
+      "palms_or_mangrove": {
+        "found": false,
+        "evidence": "not in highlands scope"
+      }
+    }
+  },
+  "jungle": {
+    "biome": "jungle",
+    "aliases": [
+      "Rainforest"
+    ],
+    "must_present": {
+      "packed_tall_canopy": {
+        "found": true,
+        "evidence": "r(9,5,4,1,leaf);r(5,6,2,1,'c0fa71');r(14,7,2,1,leaf);"
+      },
+      "vines_or_undergrowth": {
+        "found": true,
+        "evidence": "if((jungle||wet)&&random()<.6){const length=range(1.4,ht*.9);part(dx*d*.65,y-length*.5,dz*d*.65,.24,length,.24,0x487725)}"
+      },
+      "rocky_clearings": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "inland_ponds": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "waterfall": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "rain_shafts": {
+        "found": true,
+        "evidence": "weather(-60,-6,26,21,11,30,.28,'rain');weather(-50,9,23,13,9,27,.71,'rain');weather(-79,-30,20,13,9,32,.54,'rain');"
+      },
+      "rising_mist_particles": {
+        "found": true,
+        "evidence": "weather(34,-19,29,16,9,39,.78,'mist');"
+      },
+      "edge_fauna_spawn": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "canopy_fauna_spawn": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      }
+    },
+    "must_not_present": {
+      "snow_or_pine": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "cactus_or_desert": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      },
+      "lava_or_palms_as_jungle": {
+        "found": false,
+        "evidence": "not in jungle scope"
+      }
+    }
+  },
+  "swamp": {
+    "biome": "swamp",
+    "aliases": [
+      "swamp",
+      "marsh",
+      "bog",
+      "wetland",
+      "bayou",
+      "SWA",
+      "SWAMP",
+      "Backwater Swamp"
+    ],
+    "must_present": {
+      "murky_standing_water": {
+        "found": true,
+        "evidence": "if(h<4.7){fluid='bog';h=3}"
+      },
+      "mangrove_or_prop_roots": {
+        "found": true,
+        "evidence": "if(b===5){h=4+1.8*n+1.3*m+f*.5;if(h<4.7){fluid='bog';h=3}}"
+      },
+      "lily_pads_or_surface_cover": {
+        "found": true,
+        "evidence": "if(g.fluid==='bog'&&random()<.17){"
+      },
+      "low_mist_particles": {
+        "found": true,
+        "evidence": "weather(34,-19,29,16,9,39,.78,'mist');"
+      },
+      "stagnant_channels": {
+        "found": true,
+        "evidence": "channel([[-42,5,4,1.4],[-38,14,3,1.2],[-28,18,2,1.5],[-26,23,2,1.6],[-19,27,2,1.3],[-13,26,2,1.5]]);"
+      },
+      "marsh_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(5,5,'fox');"
+      },
+      "mud_banks": {
+        "found": true,
+        "evidence": "if(b===5)return 0x738b37;"
+      }
+    },
+    "must_not_present": {
+      "packed_jungle_as_swamp": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      },
+      "cactus_or_desert": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      },
+      "snow_or_pine": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      },
+      "lava_or_turquoise_ocean": {
+        "found": false,
+        "evidence": "not in swamp scope"
+      }
+    }
+  },
+  "grove": {
+    "biome": "grove",
+    "aliases": [
+      "grove",
+      "flowering_grove",
+      "orchard",
+      "blossom",
+      "GRO",
+      "GROVE",
+      "Flowering Grove"
+    ],
+    "must_present": {
+      "pink_canopy_cubes": {
+        "found": true,
+        "evidence": "const [a,b,d]=k===4?['09734d','1db558','6ade4d']:['c44381','ff87bd','ffc3dd'];"
+      },
+      "pink_ground_or_petals": {
+        "found": true,
+        "evidence": "r(1,5,6,4,b);r(9,4,6,4,b);r(4,2,8,6,b);r(4,2,5,3,d);r(2,5,3,2,d);r(10,4,2,2,d);r(7,7,2,2,a)"
+      },
+      "moist_basin_below_highland": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "feeder_streams": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "grove_fauna_spawn": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "pollinators": {
+        "found": false,
+        "evidence": "not in grove scope"
+      }
+    },
+    "must_not_present": {
+      "pine_or_snow": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "cactus_or_desert": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "jungle_or_mangrove": {
+        "found": false,
+        "evidence": "not in grove scope"
+      },
+      "lava_or_palms": {
+        "found": false,
+        "evidence": "not in grove scope"
+      }
+    }
+  },
+  "grassland": {
+    "biome": "grassland",
+    "aliases": [
+      "Grasslands"
+    ],
+    "must_present": {
+      "flat_open_green": {
+        "found": true,
+        "evidence": "if(b===6)return q+n*.6>.45?0xa1d447:n+m*.3<-.3?0x6bbb36:0x83c83c;"
+      },
+      "tributary_geometry": {
+        "found": true,
+        "evidence": "channel([[-16,-53,32,.8],[-14,-45,22,1.1],[-21,-38,17,1.4],[-18,-33,16,1.6],[-24,-26,15,1.9],[-35,-24,15,2],[-40,-17,15,2.1],[-38,-13,15,3.2],[-38,-11,5,3.3],[-40,-6,5,4.8],[-33,1,4,2],[-23,2,3,2],[-18,10,2,2.4],[-6,15,2,2.4],[-5,21,2,2.6],[-13,26,2,2.7],[-16,33,1,3],[-15,42,0,4.4],[-18,54,0,6]]);"
+      },
+      "scattered_oak_copses": {
+        "found": true,
+        "evidence": "if(random()<probability&&clear(x,z,b===8||b===10?4:b===2?2:3)){"
+      },
+      "yellow_white_flowers": {
+        "found": true,
+        "evidence": "const col=pick(b===7?[0xffddf7,0xfc5190,0xffe3f8]:[0xffffff,0xffd21a,0xffed44]);"
+      },
+      "tall_grass": {
+        "found": true,
+        "evidence": "box(a,h+w,d,.32,.26,.32,col)"
+      },
+      "grassland_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(6,14);"
+      }
+    },
+    "must_not_present": {
+      "pink_canopy": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "jungle_density": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "cactus_or_lava": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "snow_or_blizzard": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      },
+      "mangrove_or_dunes": {
+        "found": false,
+        "evidence": "not in grassland scope"
+      }
+    }
+  },
+  "delta": {
+    "biome": "delta",
+    "aliases": [
+      "delta",
+      "coast",
+      "ocean",
+      "beach",
+      "shoreline",
+      "estuary",
+      "OCEAN",
+      "BEACH",
+      "Coastal Ocean",
+      "Coast / Ocean"
+    ],
+    "must_present": {
+      "depth_banded_water": {
+        "found": true,
+        "evidence": "return depth<1?0x70f6ec:depth<3?0x2ce2df:depth<5?0x13cbdc:depth<8?0x07abcf:depth<12?0x0788c4:depth<16?0x0864b4:0x114999"
+      },
+      "sand_bays": {
+        "found": true,
+        "evidence": "return shore<1.2?0xfff1bf:0xffdc91"
+      },
+      "palm_silhouettes": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "rocky_headlands": {
+        "found": true,
+        "evidence": "if(p&&h-low>1){"
+      },
+      "coral_or_reef_life": {
+        "found": true,
+        "evidence": "if(g.f>.69)box(g.x,.18,g.z,.53,.36,.57,0x588486)"
+      },
+      "small_islands": {
+        "found": true,
+        "evidence": "const islands=[[-79,27,6,5],[-70,39,8,4],[-61,44,3,3],[-46,55,9,5],[-33,61,4,3],[-5,62,6,4],[15,59,3,5],[35,64,6,3],[-93,3,4,6],[65,54,5,4]];"
+      },
+      "braided_river_mouths": {
+        "found": true,
+        "evidence": "if(fluid==='delta')return 0x22dcd8;"
+      },
+      "fresh_salt_mix": {
+        "found": true,
+        "evidence": "if(fluid==='river')return n+.3*m>.2?0x26cceb:0x139fd9;"
+      },
+      "cliff_waterfalls_to_void": {
+        "found": true,
+        "evidence": "box(x,-l/2+.04,z,1.01,l,1.01,pick([0x1197ed,0x46dafa,0x2bb8ff,0x87ecff]),falls);"
+      },
+      "coastal_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(10,10,'crab');"
+      },
+      "shore_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(10,10,'crab');"
+      }
+    },
+    "must_not_present": {
+      "cactus_dunes_as_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "lava_or_volcano": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "snow_or_blizzard": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "pink_grove_as_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "highland_scrub_as_coast": {
+        "found": false,
+        "evidence": "not in delta scope"
+      },
+      "stagnant_swamp_as_ocean": {
+        "found": false,
+        "evidence": "not in delta scope"
+      }
+    }
+  },
+  "desert": {
+    "biome": "desert",
+    "aliases": [
+      "Desert"
+    ],
+    "must_present": {
+      "flat_arid_basin": {
+        "found": true,
+        "evidence": "const desert=v>19-.24*(u-30)+2*sin(u*.13)&&u>20-(v-24)*.15;"
+      },
+      "sandstone_peaks": {
+        "found": true,
+        "evidence": "for(const [a,d,top,w,l] of mesas){"
+      },
+      "cacti_on_flats": {
+        "found": true,
+        "evidence": "if(b===8){if(mesa<.5&&!g.wash)cactus(g)}"
+      },
+      "fading_washes": {
+        "found": true,
+        "evidence": "wash=abs(z-34-5*sin(x*.19)-n*2)<1.8*smooth(24,50,x)&&x<68&&mesa<1;"
+      },
+      "sandstorm_particles": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "arid_fauna_spawn": {
+        "found": true,
+        "evidence": "herd(8,13,'fox');"
+      },
+      "dead_bush": {
+        "found": false,
+        "evidence": "not in desert scope"
+      }
+    },
+    "must_not_present": {
+      "perennial_through_river": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "lava_as_desert": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "lush_or_snow": {
+        "found": false,
+        "evidence": "not in desert scope"
+      },
+      "swamp_or_palms": {
+        "found": false,
+        "evidence": "not in desert scope"
+      }
+    }
+  },
+  "volcano": {
+    "biome": "volcano",
+    "aliases": [
+      "Volcano"
+    ],
+    "must_present": {
+      "tall_cone": {
+        "found": true,
+        "evidence": "h=5+q+n+m+38*pow(max(0,1-(r-5)/24),1.7);"
+      },
+      "glowing_crater": {
+        "found": true,
+        "evidence": "box(x,h+.021,z,1.008,.05,1.008,pick([0xff3700,0xff6900,0xffa500,0xff5400]),bright);"
+      },
+      "lava_flows_on_volcanic_ground": {
+        "found": true,
+        "evidence": "for(const [angle,length,width] of [[.39,26,1.35],[1.33,26,1.6],[2.17,29,1.5],[2.84,23,1],[-1.4,23,1.4],[-.5,18,1],[-2.5,23,1]]){"
+      },
+      "basalt_or_ash_surface": {
+        "found": true,
+        "evidence": "return lava?0xff4c00:obsidian?0x291b42:n>.32?0x49414a:n<-.35?0x27232e:0x39343e;"
+      },
+      "ash_or_eruption_particles": {
+        "found": true,
+        "evidence": "effect(143,0xff610b,1,(mesh,t,day,s,points)=>{const blast=pulse(t,16,.12,.41);fire.intensity=110+blast*580+24*sin(t*6);"
+      },
+      "obsidian_quench": {
+        "found": true,
+        "evidence": "if(g.lava&&sides.some(([dx,dz])=>cell(g.x+dx,g.z+dz)?.fluid)){g.lava=false;g.obsidian=true}"
+      }
+    },
+    "must_not_present": {
+      "sandstone_as_volcano": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "snow_or_pine": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "lush_forest_or_herds": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      },
+      "ocean_or_palms": {
+        "found": false,
+        "evidence": "not in volcano scope"
+      }
+    }
+  }
+}

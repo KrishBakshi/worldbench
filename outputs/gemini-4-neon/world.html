@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Floating Voxel Biome Island</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #e8edf2;
+    user-select: none;
+  }
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #hud-top {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 13px;
+    background: rgba(8, 10, 14, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+    z-index: 10;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  #hud-title {
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .hud-sep {
+    width: 1px;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  #season-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: #dbe7f3;
+  }
+  #season-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: #6ee787;
+    display: inline-block;
+  }
+  #time-badge {
+    color: #9aa7b8;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  #legend {
+    position: fixed;
+    top: 62px;
+    left: 14px;
+    width: 248px;
+    max-height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
+    background: rgba(8, 10, 14, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    backdrop-filter: blur(6px);
+    z-index: 10;
+    overflow: hidden;
+  }
+  #legend-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9fb0c4;
+  }
+  #legend-toggle {
+    background: none;
+    border: none;
+    color: #9fb0c4;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 4px;
+    line-height: 1;
+  }
+  #legend-toggle:hover { color: #ffffff; }
+  #legend-list {
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #legend.collapsed #legend-list,
+  #legend.collapsed #legend-footer {
+    display: none;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: #e4ebf2;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .legend-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .legend-item.active {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .legend-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .legend-name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #f2f6fa;
+  }
+  .legend-sub {
+    font-size: 10px;
+    color: #8f9fb3;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #legend-footer {
+    padding: 7px 11px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 10.5px;
+    color: #8292a6;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+  @media (max-width: 640px) {
+    #legend { width: 210px; }
+    #hud-top { font-size: 12px; padding: 6px 10px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div id="hud-top">
+  <span id="hud-title">Voxel Biome Island</span>
+  <span class="hud-sep"></span>
+  <span id="season-badge"><span id="season-dot"></span><span id="season-name">Spring</span></span>
+  <span class="hud-sep"></span>
+  <span id="time-badge">Day</span>
+</div>
+
+<aside id="legend">
+  <div id="legend-header">
+    <span>Biomes &amp; Views</span>
+    <button id="legend-toggle" title="Toggle legend">▾</button>
+  </div>
+  <div id="legend-list"></div>
+  <div id="legend-footer">Drag: Orbit · Scroll: Zoom · Right-drag: Pan</div>
+</aside>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================================
+// DETERMINISTIC NOISE & HELPERS
+// ============================================================================
+function hash2(x, z) {
+  let n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+function smoothNoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+}
+function fbm(x, z, octaves = 3) {
+  let val = 0, amp = 0.5, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    val += smoothNoise(x * freq, z * freq) * amp;
+    freq *= 2.02;
+    amp *= 0.5;
+  }
+  return val;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function distToSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const lenSq = dx * dx + dz * dz;
+  let t = lenSq > 0 ? ((px - ax) * dx + (pz - az) * dz) / lenSq : 0;
+  t = clamp(t, 0, 1);
+  const cx = ax + t * dx, cz = az + t * dz;
+  return Math.hypot(px - cx, pz - cz);
+}
+function distToPolyline(px, pz, pts) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = distToSeg(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+// Seeded PRNG for flora/fauna placement
+let rngState = 42197;
+function rand() {
+  rngState = (rngState * 1664525 + 1013904223) >>> 0;
+  return rngState / 4294967296;
+}
+
+// ============================================================================
+// SCENE, RENDERER, CAMERA & LIGHTING
+// ============================================================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 650);
+camera.position.set(-42, 74, 98);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxDistance = 260;
+controls.minDistance = 14;
+controls.target.set(2, 3, 2);
+controls.update();
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x9ab4d4, 0.52);
+scene.add(ambientLight);
+
+const hemiLight = new THREE.HemisphereLight(0xd8ecff, 0x263240, 0.42);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff6e3, 1.55);
+sunLight.position.set(55, 95, 45);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 280;
+const shadowBound = 68;
+sunLight.shadow.camera.left = -shadowBound;
+sunLight.shadow.camera.right = shadowBound;
+sunLight.shadow.camera.top = shadowBound;
+sunLight.shadow.camera.bottom = -shadowBound;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.04;
+scene.add(sunLight);
+
+// Subtle warm volcanic point lights near crater & lava pools
+const volcanoLight = new THREE.PointLight(0xff4a12, 2.2, 42, 1.5);
+volcanoLight.position.set(44, 29, 24);
+scene.add(volcanoLight);
+
+const volcanoPoolLight = new THREE.PointLight(0xff5b1a, 1.4, 26, 1.6);
+volcanoPoolLight.position.set(46, 8, 32);
+scene.add(volcanoPoolLight);
+
+// Visible square voxel sun
+const sunMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(10, 10, 10),
+  new THREE.MeshBasicMaterial({ color: 0xfff0a8 })
+);
+scene.add(sunMesh);
+
+// ============================================================================
+// WORLD LAYOUT & HYDROLOGY DEFINITIONS
+// ============================================================================
+const HALF = 56;
+const SIZE = HALF * 2 + 1; // 113 x 113
+
+const RIVERS = {
+  // Meltwater from snow mountains -> conifer foothills -> upper jungle -> waterfall -> jungle pond
+  meltWest: [[-12, -31], [-15, -22], [-19, -13], [-23, -5], [-24, 3]],
+  // Second meltwater from central snow peaks -> snow forest -> grasslands
+  meltCenter: [[0, -29], [-2, -20], [-4, -10], [-5, 0], [-6, 8]],
+  // Main wet corridor: jungle pond -> central grasslands -> delta apex
+  jungleToPlains: [[-24, 3], [-16, 5], [-9, 8], [-5, 14], [-9, 21], [-12, 26]],
+  // Grasslands winding tributary
+  plainsTrib: [[4, -2], [6, 5], [2, 12], [-5, 14]],
+  // Braided coastal delta channels
+  deltaW: [[-12, 26], [-19, 30], [-26, 35]],
+  deltaC: [[-12, 26], [-13, 32], [-15, 38]],
+  deltaE: [[-12, 26], [-6, 31], [-4, 38]],
+  // Moist feeder from elevated highlands downslope into pink flowering grove (does NOT go to desert)
+  groveFeeder: [[24, -12], [24, -4], [25, 3], [26, 9]],
+  // Swamp stagnant channels (jungle's far west backwater)
+  swampChan: [[-34, -4], [-39, -9], [-44, -11], [-49, -10]],
+  // Desert dry washes (NO water — dry gravel fading out into flat sand)
+  dryWash1: [[14, 20], [15, 25], [17, 29]],
+  dryWash2: [[26, 21], [25, 26], [27, 30]],
+  // Volcano lava tributaries (volcanic ground only)
+  lavaToOcean: [[44, 24], [42, 28], [40, 33], [38, 37]],
+  lavaEast: [[44, 24], [47, 27], [49, 31]],
+  lavaNorth: [[44, 24], [46, 19], [48, 16]],
+};
+
+// Grid storage
+const gridH = new Int16Array(SIZE * SIZE);
+const gridWaterH = new Int16Array(SIZE * SIZE);
+const gridBottom = new Int16Array(SIZE * SIZE);
+const gridBiome = new Uint8Array(SIZE * SIZE);
+// bit1: inIsland, bit2: isWater, bit3: isLava, bit4: isObsidian, bit5: isDryWash, bit6: isBeach, bit7: isSwampWater
+const gridFlags = new Uint8Array(SIZE * SIZE);
+const gridColor = new Uint32Array(SIZE * SIZE);
+
+function idx(x, z) { return (z + HALF) * SIZE + (x + HALF); }
+
+const BIOME = {
+  VOID: 0,
+  OCEAN: 1,
+  MOUNTAINS: 2,
+  CONIFER: 3,
+  HIGHLANDS: 4,
+  JUNGLE: 5,
+  SWAMP: 6,
+  GRASSLANDS: 7,
+  GROVE: 8,
+  DESERT: 9,
+  VOLCANO: 10,
+  BEACH: 11,
+};
+
+// Palette helper with subtle voxel color variation
+function varyHex(hex, amt = 0.04, x = 0, z = 0) {
+  const c = new THREE.Color(hex);
+  const n = (hash2(x * 1.37 + 11, z * 1.73 - 7) - 0.5) * 2 * amt;
+  c.r = clamp(c.r + n, 0, 1);
+  c.g = clamp(c.g + n, 0, 1);
+  c.b = clamp(c.b + n, 0, 1);
+  return c.getHex();
+}
+
+// ============================================================================
+// GENERATE TERRAIN HEIGHTMAP, BIOMES & HYDROLOGY
+// ============================================================================
+const waterfalls = [];
+const obsidianSpots = [];
+const pondSpots = [];
+
+for (let z = -HALF; z <= HALF; z++) {
+  for (let x = -HALF; x <= HALF; x++) {
+    const id = idx(x, z);
+    const angle = Math.atan2(z, x);
+    const edgeNoise = (fbm(Math.cos(angle) * 2.2 + 5, Math.sin(angle) * 2.2 + 5, 3) - 0.5) * 11;
+    const rad = Math.hypot(x * 0.96, z * 1.02) + edgeNoise * 0.65;
+    const islandRadius = 52.5;
+
+    if (rad > islandRadius) {
+      gridFlags[id] = 0;
+      gridBiome[id] = BIOME.VOID;
+      continue;
+    }
+
+    gridFlags[id] = 1; // inside floating island
+
+    // Coastal ocean zone (wraps South and West edges, plus cove near volcano-ocean contact)
+    const nCoast = (fbm(x * 0.06 + 3.1, z * 0.06 - 2.4, 3) - 0.5) * 9;
+    const westOcean = x < -31 + nCoast && z > 2;
+    const southOcean = z > 37 + nCoast * 0.8 && x < 41;
+    const swOcean = (x < -16 && z > 25 && Math.hypot(x + 38, z - 36) < 28 + nCoast * 0.6);
+    const deltaBay = Math.hypot(x + 15, z - 36) < 11 + nCoast * 0.4;
+    const volcanoCove = Math.hypot(x - 36, z - 41) < 8.5 + nCoast * 0.35;
+
+    const isOceanZone = westOcean || southOcean || swOcean || deltaBay || volcanoCove;
+
+    // Small offshore islands / reefs inside the coastal ocean
+    const reefIsland1 = Math.hypot(x + 36, z - 34) < 4.5 + nCoast * 0.25;
+    const reefIsland2 = Math.hypot(x + 42, z - 18) < 3.5 + nCoast * 0.2;
+    const reefIsland3 = Math.hypot(x - 4, z - 46) < 3.6 + nCoast * 0.2;
+
+    // Biome classification for land
+    const bNoise = (fbm(x * 0.075 + 10, z * 0.075 + 10, 2) - 0.5) * 5.5;
+    const bx = x + bNoise * 0.65;
+    const bz = z + bNoise * 0.65;
+
+    const distVolcano = Math.hypot(x - 44, z - 24);
+    const distSwamp = Math.hypot((x + 41) * 1.05, (z + 10) * 0.9);
+
+    let biome = BIOME.GRASSLANDS;
+    let h = 3;
+
+    if (isOceanZone && !reefIsland1 && !reefIsland2 && !reefIsland3) {
+      biome = BIOME.OCEAN;
+      const depthNoise = fbm(x * 0.12, z * 0.12, 2);
+      const offshore = Math.max(
+        westOcean ? (-31 + nCoast - x) * 0.28 : 0,
+        southOcean ? (z - (37 + nCoast * 0.8)) * 0.32 : 0,
+        swOcean ? (28 + nCoast * 0.6 - Math.hypot(x + 38, z - 36)) * 0.24 : 0
+      );
+      h = -Math.round(clamp(1 + offshore + depthNoise * 1.4, 1, 5));
+      gridWaterH[id] = 0;
+      gridFlags[id] |= 2; // isWater
+      gridColor[id] = h >= -2 ? varyHex(0xd8cfa6, 0.03, x, z) : varyHex(0x4b6c7a, 0.04, x, z);
+    } else if (reefIsland1 || reefIsland2 || reefIsland3) {
+      biome = BIOME.BEACH;
+      h = Math.round(1 + fbm(x * 0.2, z * 0.2, 2) * 1.5);
+      gridFlags[id] |= 32; // isBeach
+      gridColor[id] = varyHex(0xf1e5b8, 0.03, x, z);
+    } else if (distVolcano < 14.5 + bNoise * 0.35) {
+      // 8. VOLCANIC WASTELAND (tall stratovolcano cone on volcanic ground only)
+      biome = BIOME.VOLCANO;
+      const cone = Math.max(0, 1 - distVolcano / 14.2);
+      let vh = 3 + Math.pow(cone, 1.35) * 24 + (fbm(x * 0.16, z * 0.16, 2) - 0.5) * 2.5;
+      if (distVolcano < 2.6) {
+        vh = 22;
+        gridFlags[id] |= 4; // isLava
+        gridColor[id] = 0xff5500;
+      } else if (distVolcano < 3.8) {
+        vh = 26 + Math.round(hash2(x, z) * 1.3);
+        gridColor[id] = varyHex(0x1f1e22, 0.03, x, z);
+      } else {
+        gridColor[id] = distVolcano < 9.5
+          ? varyHex(0x262429, 0.04, x, z)
+          : varyHex(0x3a363c, 0.04, x, z);
+      }
+      h = Math.round(vh);
+    } else if (bz < -25 && bx > -32 && bx < 26) {
+      // 1. SNOW MOUNTAIN RANGE (far / behind alpine massif)
+      biome = BIOME.MOUNTAINS;
+      const p1 = Math.max(0, 1 - Math.hypot((x + 6) * 0.85, (z + 37) * 1.05) / 14.5) * 26;
+      const p2 = Math.max(0, 1 - Math.hypot((x + 19) * 0.95, (z + 35) * 1.05) / 12.0) * 21;
+      const p3 = Math.max(0, 1 - Math.hypot((x - 9) * 0.9, (z + 38) * 1.0) / 13.5) * 24;
+      const p4 = Math.max(0, 1 - Math.hypot((x - 19) * 1.0, (z + 34) * 1.05) / 10.5) * 17;
+      const ridge = Math.max(p1, p2, p3, p4);
+      const crag = (fbm(x * 0.14, z * 0.14, 3) - 0.35) * 6;
+      h = Math.round(clamp(8 + ridge + crag, 8, 31));
+      gridColor[id] = h >= 18
+        ? varyHex(0xf3f7fc, 0.02, x, z)
+        : (h >= 14 && hash2(x, z) > 0.38 ? varyHex(0xe5eef7, 0.03, x, z) : varyHex(0x6e7d8f, 0.04, x, z));
+    } else if (bz >= -25 && bz < -11 && bx > -21 && bx < 12) {
+      // 2. SNOWY CONIFER FOREST (elevated foothills directly in front of peaks)
+      biome = BIOME.CONIFER;
+      const slopeFromPeaks = smoothstep(-11, -25, bz) * 4.0;
+      const hill = (fbm(x * 0.09, z * 0.09, 2) - 0.5) * 3.2;
+      h = Math.round(clamp(8.5 + slopeFromPeaks + hill, 8, 14));
+      gridColor[id] = hash2(x, z) > 0.22
+        ? varyHex(0xe4eef5, 0.03, x, z)
+        : varyHex(0x6e857a, 0.04, x, z);
+    } else if (bx >= 12 && bz < -3 && bz > -32) {
+      // 3. TEMPERATE HIGHLANDS (elevated plain beside snow forest, sloping down into pink grove)
+      biome = BIOME.HIGHLANDS;
+      const southSlope = smoothstep(-3, -10, bz);
+      const baseH = lerp(6.0, 11.5, southSlope);
+      const rocky = (fbm(x * 0.11 + 4, z * 0.11 - 2, 3) - 0.45) * 4.0;
+      h = Math.round(clamp(baseH + rocky, 6, 15));
+      gridColor[id] = (rocky > 1.0 || h >= 13)
+        ? varyHex(0x7c847d, 0.04, x, z)
+        : varyHex(0x7d8f6a, 0.04, x, z);
+    } else if (bx >= 12 && bx < 36 && bz >= -3 && bz < 17) {
+      // 6. FLOWERING GROVE (moist pink basin below highland slope, separate from green grassland)
+      biome = BIOME.GROVE;
+      const slopeN = smoothstep(3, -3, bz) * 2.5;
+      const undul = (fbm(x * 0.09, z * 0.09, 2) - 0.5) * 1.8;
+      h = Math.round(clamp(3.8 + slopeN + undul, 3, 7));
+      gridColor[id] = hash2(x, z) > 0.35
+        ? varyHex(0xe89ec0, 0.035, x, z)
+        : varyHex(0xd688ae, 0.035, x, z);
+    } else if (distSwamp < 12.5 && bx < -31) {
+      // 4b. BACKWATER SWAMP / MARSH (on jungle's far west side, away from main plains outlet)
+      biome = BIOME.SWAMP;
+      const poolN = fbm(x * 0.14 + 2, z * 0.14 + 5, 2);
+      if (poolN < 0.52) {
+        h = 0;
+        gridWaterH[id] = 1;
+        gridFlags[id] |= 2 | 64; // isWater | isSwampWater
+        gridColor[id] = varyHex(0x4a5230, 0.04, x, z);
+      } else {
+        h = Math.round(1 + (poolN - 0.52) * 3.5);
+        gridColor[id] = varyHex(0x556236, 0.04, x, z);
+      }
+    } else if (bx < -11 && bz >= -17 && bz < 18) {
+      // 4a. DENSE JUNGLE / RAINFOREST (large wet canopy region)
+      biome = BIOME.JUNGLE;
+      const terrace = smoothstep(2, -5, z) * 4.5;
+      const jHill = (fbm(x * 0.1, z * 0.1, 3) - 0.45) * 3.5;
+      h = Math.round(clamp(4.5 + terrace + jHill, 4, 12));
+      gridColor[id] = hash2(x, z) > 0.3
+        ? varyHex(0x28783c, 0.04, x, z)
+        : varyHex(0x1f6331, 0.04, x, z);
+    } else if (bz >= 17 && bx >= 0 && bx < 35) {
+      // 7. DESERT (vast arid flat basin + distinct sandstone desert mountains)
+      biome = BIOME.DESERT;
+      const flatNoise = (fbm(x * 0.08, z * 0.08, 2) - 0.5) * 1.4;
+      const dm1 = Math.max(0, 1 - Math.hypot((x - 12) * 0.9, (z - 31) * 1.0) / 6.8) * 11.5;
+      const dm2 = Math.max(0, 1 - Math.hypot((x - 22) * 0.95, (z - 33) * 1.0) / 7.5) * 13.0;
+      const dm3 = Math.max(0, 1 - Math.hypot((x - 19) * 1.1, (z - 25) * 1.1) / 5.2) * 8.0;
+      const mesa = Math.max(dm1, dm2, dm3);
+      h = Math.round(clamp(3.2 + flatNoise + mesa, 3, 16));
+      if (mesa > 2.2) {
+        const strata = h % 3;
+        gridColor[id] = strata === 0
+          ? varyHex(0xc97b42, 0.03, x, z)
+          : (strata === 1 ? varyHex(0xd89c56, 0.03, x, z) : varyHex(0xb86a35, 0.03, x, z));
+      } else {
+        gridColor[id] = hash2(x, z) > 0.4
+          ? varyHex(0xe5c16c, 0.03, x, z)
+          : varyHex(0xdcb25a, 0.03, x, z);
+      }
+    } else {
+      // 5. CENTRAL GRASSLANDS (flat open green river plateau)
+      biome = BIOME.GRASSLANDS;
+      const gentle = (fbm(x * 0.07, z * 0.07, 2) - 0.5) * 1.3;
+      h = Math.round(clamp(3.3 + gentle, 3, 5));
+      gridColor[id] = hash2(x, z) > 0.35
+        ? varyHex(0x6da842, 0.035, x, z)
+        : varyHex(0x7cb34b, 0.035, x, z);
+    }
+
+    gridBiome[id] = biome;
+    gridH[id] = h;
+  }
+}
+
+// ============================================================================
+// CARVE RIVERS, PONDS, BEACHES, DRY WASHES, LAVA & OBSIDIAN
+// ============================================================================
+for (let z = -HALF; z <= HALF; z++) {
+  for (let x = -HALF; x <= HALF; x++) {
+    const id = idx(x, z);
+    if (!(gridFlags[id] & 1)) continue;
+    const b = gridBiome[id];
+    if (b === BIOME.OCEAN) continue;
+
+    // Beaches along warm coastal ocean borders
+    if (b !== BIOME.VOLCANO && b !== BIOME.MOUNTAINS && b !== BIOME.SWAMP && gridH[id] <= 5) {
+      let nearOcean = false;
+      for (let dz = -3; dz <= 3 && !nearOcean; dz++) {
+        for (let dx = -3; dx <= 3 && !nearOcean; dx++) {
+          const nx = x + dx, nz = z + dz;
+          if (nx >= -HALF && nx <= HALF && nz >= -HALF && nz <= HALF) {
+            if (gridBiome[idx(nx, nz)] === BIOME.OCEAN) nearOcean = true;
+          }
+        }
+      }
+      if (nearOcean && (z > 10 || x < -26)) {
+        gridH[id] = Math.min(gridH[id], 2);
+        gridFlags[id] |= 32; // isBeach
+        gridColor[id] = varyHex(0xf0e3b4, 0.03, x, z);
+      }
+    }
+
+    // Wet-corridor rivers
+    const dMeltW = distToPolyline(x, z, RIVERS.meltWest);
+    const dMeltC = distToPolyline(x, z, RIVERS.meltCenter);
+    const dMain = distToPolyline(x, z, RIVERS.jungleToPlains);
+    const dTrib = distToPolyline(x, z, RIVERS.plainsTrib);
+    const dDeltaW = distToPolyline(x, z, RIVERS.deltaW);
+    const dDeltaC = distToPolyline(x, z, RIVERS.deltaC);
+    const dDeltaE = distToPolyline(x, z, RIVERS.deltaE);
+    const dGrove = distToPolyline(x, z, RIVERS.groveFeeder);
+    const dSwampC = distToPolyline(x, z, RIVERS.swampChan);
+
+    const dJunglePond = Math.hypot(x + 24, z - 4);
+    const dGrovePond = Math.hypot(x - 26, z - 9);
+
+    const isRiver =
+      dMeltW < 1.35 ||
+      dMeltC < 1.25 ||
+      dMain < 1.75 ||
+      dTrib < 1.25 ||
+      dDeltaW < 1.55 ||
+      dDeltaC < 1.65 ||
+      dDeltaE < 1.55 ||
+      dGrove < 1.15 ||
+      dJunglePond < 3.8 ||
+      dGrovePond < 2.6;
+
+    if (isRiver && b !== BIOME.DESERT && b !== BIOME.VOLCANO) {
+      let waterY = gridH[id];
+      if (dJunglePond < 3.8) {
+        waterY = 4;
+        pondSpots.push([x, waterY, z]);
+      } else if (dDeltaW < 1.55 || dDeltaC < 1.65 || dDeltaE < 1.55) {
+        waterY = Math.min(gridH[id], 1);
+      } else if (dMain < 1.75 || dTrib < 1.25) {
+        waterY = Math.min(gridH[id], 3);
+      } else if (dGrove < 1.15 || dGrovePond < 2.6) {
+        waterY = Math.min(gridH[id], 3);
+      } else {
+        waterY = Math.max(3, gridH[id] - 1);
+      }
+      gridH[id] = waterY - 1;
+      gridWaterH[id] = waterY;
+      gridFlags[id] |= 2; // isWater
+      gridColor[id] = varyHex(0x6d7d76, 0.04, x, z);
+    }
+
+    if (dSwampC < 1.5 && (b === BIOME.SWAMP || b === BIOME.JUNGLE)) {
+      gridH[id] = 0;
+      gridWaterH[id] = 1;
+      gridFlags[id] |= 2 | 64;
+      gridColor[id] = varyHex(0x474f2e, 0.04, x, z);
+    }
+
+    // Desert dry washes (fade out, no water)
+    if (b === BIOME.DESERT && gridH[id] <= 5) {
+      const dWash1 = distToPolyline(x, z, RIVERS.dryWash1);
+      const dWash2 = distToPolyline(x, z, RIVERS.dryWash2);
+      if (dWash1 < 1.25 || dWash2 < 1.2) {
+        gridH[id] = Math.max(2, gridH[id] - 1);
+        gridFlags[id] |= 16; // isDryWash
+        gridColor[id] = varyHex(0xb89c68, 0.04, x, z);
+      }
+    }
+
+    // Volcano lava tributaries & lava pools (volcanic ground only)
+    if (b === BIOME.VOLCANO) {
+      const dLava1 = distToPolyline(x, z, RIVERS.lavaToOcean);
+      const dLava2 = distToPolyline(x, z, RIVERS.lavaEast);
+      const dLava3 = distToPolyline(x, z, RIVERS.lavaNorth);
+      const dPool1 = Math.hypot(x - 49, z - 31);
+      const dPool2 = Math.hypot(x - 48, z - 16);
+      if (dLava1 < 1.15 || dLava2 < 1.1 || dLava3 < 1.0 || dPool1 < 2.7 || dPool2 < 2.1) {
+        gridFlags[id] |= 4; // isLava
+        gridColor[id] = hash2(x, z) > 0.4 ? 0xff5a08 : 0xff2800;
+      }
+    }
+  }
+}
+
+// Water + Lava contact -> Obsidian!
+for (let z = -HALF + 1; z < HALF; z++) {
+  for (let x = -HALF + 1; x < HALF; x++) {
+    const id = idx(x, z);
+    if (!(gridFlags[id] & 1)) continue;
+    const isLava = !!(gridFlags[id] & 4);
+    const isOceanOrWater = !!(gridFlags[id] & 2);
+    if (isLava) {
+      let touchesWater = false;
+      for (let dz = -2; dz <= 2 && !touchesWater; dz++) {
+        for (let dx = -2; dx <= 2 && !touchesWater; dx++) {
+          const nid = idx(x + dx, z + dz);
+          if (gridFlags[nid] & 2) touchesWater = true;
+        }
+      }
+      if (touchesWater) {
+        gridFlags[id] &= ~4;
+        gridFlags[id] |= 8; // isObsidian
+        gridColor[id] = varyHex(0x1b122b, 0.03, x, z);
+        obsidianSpots.push([x, gridH[id] + 1, z]);
+      }
+    } else if (isOceanOrWater && Math.hypot(x - 38, z - 37) < 3.0) {
+      gridFlags[id] &= ~2;
+      gridFlags[id] |= 8;
+      gridH[id] = 1;
+      gridColor[id] = varyHex(0x221536, 0.03, x, z);
+      obsidianSpots.push([x, 2, z]);
+    }
+  }
+}
+
+// Compute underside stone foundation depth (deeper beneath high peaks & volcano)
+for (let z = -HALF; z <= HALF; z++) {
+  for (let x = -HALF; x <= HALF; x++) {
+    const id = idx(x, z);
+    if (!(gridFlags[id] & 1)) continue;
+    const rad = Math.hypot(x * 0.96, z * 1.02);
+    const edgeFactor = smoothstep(53, 30, rad);
+    const reliefWeight = Math.max(0, gridH[id]) * 0.55;
+    const jagged = (fbm(x * 0.14 + 7, z * 0.14 - 9, 3) - 0.5) * 9;
+    const depth = 6 + edgeFactor * 14 + reliefWeight + jagged;
+    gridBottom[id] = -Math.round(clamp(depth, 5, 32));
+  }
+}
+
+// ============================================================================
+// COLLECT VOXEL INSTANCES (OPAQUE, WATER, EMISSIVE)
+// ============================================================================
+const opaqueBlocks = [];
+const waterBlocks = [];
+const emissiveBlocks = [];
+
+function pushOpaque(x, y, z, color, sx = 1, sy = 1, sz = 1) {
+  opaqueBlocks.push({ x, y, z, color, sx, sy, sz });
+}
+function pushWater(x, y, z, color, sy = 0.86) {
+  waterBlocks.push({ x, y, z, color, sy });
+}
+function pushEmissive(x, y, z, color) {
+  emissiveBlocks.push({ x, y, z, color });
+}
+
+// Terrain + cliffs + underside + perimeter waterfalls + glowing mineral seams
+for (let z = -HALF; z <= HALF; z++) {
+  for (let x = -HALF; x <= HALF; x++) {
+    const id = idx(x, z);
+    if (!(gridFlags[id] & 1)) continue;
+
+    const h = gridH[id];
+    const bot = gridBottom[id];
+    const b = gridBiome[id];
+    const flags = gridFlags[id];
+    const isWater = !!(flags & 2);
+    const isLava = !!(flags & 4);
+    const isObsidian = !!(flags & 8);
+    const isSwampWater = !!(flags & 64);
+
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    let minNeighborH = h;
+    let maxNeighborBot = bot;
+    let isRim = false;
+
+    for (let d = 0; d < 4; d++) {
+      const nx = x + dirs[d][0], nz = z + dirs[d][1];
+      if (nx < -HALF || nx > HALF || nz < -HALF || nz > HALF) {
+        isRim = true;
+        minNeighborH = bot;
+        continue;
+      }
+      const nid = idx(nx, nz);
+      if (!(gridFlags[nid] & 1)) {
+        isRim = true;
+        minNeighborH = bot;
+      } else {
+        if (gridH[nid] < minNeighborH) minNeighborH = gridH[nid];
+        if (gridBottom[nid] > maxNeighborBot) maxNeighborBot = gridBottom[nid];
+      }
+    }
+
+    // Surface block
+    if (isLava) {
+      pushEmissive(x, h, z, gridColor[id]);
+    } else {
+      pushOpaque(x, h, z, gridColor[id]);
+    }
+
+    // Exposed upper side walls
+    const wallLow = Math.max(bot, minNeighborH);
+    for (let y = h - 1; y >= wallLow; y--) {
+      let col;
+      if (isObsidian) {
+        col = varyHex(0x1f1430, 0.03, x, y + z);
+      } else if (b === BIOME.VOLCANO) {
+        col = varyHex(0x28262b, 0.04, x, y + z);
+      } else if (b === BIOME.DESERT && y > 2) {
+        col = varyHex(0xc98a4a, 0.04, x, y + z);
+      } else if (y >= h - 2 && b !== BIOME.MOUNTAINS && b !== BIOME.OCEAN && !isRim) {
+        col = varyHex(0x6e553b, 0.04, x, y + z);
+      } else {
+        const vein = Math.sin(x * 0.22 + y * 0.35 + z * 0.18);
+        if (y < -2 && vein > 0.965 && hash2(x * 3 + y, z * 5 - y) > 0.45) {
+          pushEmissive(x, y, z, 0x26d4ff);
+          continue;
+        }
+        col = y < -10
+          ? varyHex(0x464e59, 0.04, x, y + z)
+          : varyHex(0x5b6470, 0.04, x, y + z);
+      }
+      pushOpaque(x, y, z, col);
+    }
+
+    // Underside overhang walls & bottom cap
+    if (!isRim && maxNeighborBot > bot) {
+      for (let y = Math.min(wallLow - 1, maxNeighborBot); y >= bot; y--) {
+        const vein = Math.sin(x * 0.22 + y * 0.35 + z * 0.18);
+        if (y < -4 && vein > 0.965 && hash2(x * 3 + y, z * 5 - y) > 0.5) {
+          pushEmissive(x, y, z, 0x26d4ff);
+        } else {
+          pushOpaque(x, y, z, varyHex(0x434b56, 0.04, x, y + z));
+        }
+      }
+    } else if (!isRim) {
+      pushOpaque(x, bot, z, varyHex(0x3b424d, 0.04, x, z));
+    }
+
+    // Water blocks
+    if (isWater) {
+      const wy = gridWaterH[id];
+      let wCol = 0x2ec7d6;
+      if (isSwampWater) {
+        wCol = varyHex(0x4f6331, 0.03, x, z);
+      } else if (b === BIOME.OCEAN) {
+        const nearDelta = Math.hypot(x + 15, z - 35) < 12;
+        if (nearDelta && h >= -2) {
+          wCol = varyHex(0x54e3e8, 0.03, x, z);
+        } else if (h >= -2) {
+          wCol = varyHex(0x28c9c9, 0.025, x, z);
+        } else {
+          wCol = varyHex(0x1678a8, 0.025, x, z);
+        }
+      } else {
+        wCol = varyHex(0x3ad6eb, 0.025, x, z);
+      }
+
+      // Top surface block
+      pushWater(x, wy - 0.07, z, wCol, 0.86);
+
+      // Thick ocean water edge on outer cliff rim
+      if (isRim) {
+        for (let y = wy - 1; y >= h + 1; y--) {
+          pushWater(x, y, z, wCol, 1.0);
+        }
+        // Perimeter cliff-edge waterfalls plunging into the void
+        if (hash2(x * 0.7, z * 0.7) > 0.42 || isSwampWater) {
+          const fallLen = 20 + Math.floor(hash2(x, z) * 14);
+          waterfalls.push({ x, z, yTop: wy, len: fallLen, swamp: isSwampWater });
+          for (let fy = wy - 1; fy >= wy - fallLen; fy -= 2) {
+            pushWater(x, fy, z, isSwampWater ? 0x5c733d : 0x5be3f5, 1.0);
+          }
+        }
+      }
+    }
+  }
+}
+
+// Inland Jungle Waterfall (upper jungle stream dropping into emerald pond)
+for (let wx = -25; wx <= -23; wx++) {
+  waterfalls.push({ x: wx, z: 0, yTop: 8, len: 5, swamp: false, inland: true });
+  for (let wy = 5; wy <= 8; wy++) {
+    pushWater(wx, wy, 0, 0x66ebfa, 1.0);
+  }
+}
+
+// Floating rock fragments beneath the island
+for (let i = 0; i < 20; i++) {
+  const ang = (i / 20) * Math.PI * 2 + rand() * 0.4;
+  const dist = 10 + rand() * 38;
+  const fx = Math.round(Math.cos(ang) * dist);
+  const fz = Math.round(Math.sin(ang) * dist);
+  const fy = -22 - Math.floor(rand() * 18);
+  const rx = 1 + Math.floor(rand() * 2);
+  const ry = 1 + Math.floor(rand() * 2);
+  const rz = 1 + Math.floor(rand() * 2);
+  for (let dx = -rx; dx <= rx; dx++) {
+    for (let dy = -ry; dy <= ry; dy++) {
+      for (let dz = -rz; dz <= rz; dz++) {
+        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) <= rx + ry) {
+          if (dx === 0 && dy === 0 && dz === 0 && rand() > 0.55) {
+            pushEmissive(fx + dx, fy + dy, fz + dz, 0x26d4ff);
+          } else {
+            pushOpaque(fx + dx, fy + dy, fz + dz, varyHex(0x4a525e, 0.05, fx + dx, fz + dz));
+          }
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// VOXEL FLORA BUILDERS (TREES, CACTI, FLOWERS, SCRUB, PALMS, MANGROVES)
+// ============================================================================
+function buildSnowConifer(x, y, z) {
+  const h = 4 + Math.floor(rand() * 3);
+  for (let i = 1; i <= h; i++) pushOpaque(x, y + i, z, 0x523926);
+  const tiers = [
+    { dy: h - 1, r: 2 },
+    { dy: h, r: 2 },
+    { dy: h + 1, r: 1 },
+    { dy: h + 2, r: 1 },
+  ];
+  for (const t of tiers) {
+    for (let dx = -t.r; dx <= t.r; dx++) {
+      for (let dz = -t.r; dz <= t.r; dz++) {
+        if (Math.abs(dx) === t.r && Math.abs(dz) === t.r && rand() > 0.3) continue;
+        pushOpaque(x + dx, y + t.dy, z + dz, varyHex(0x1d4230, 0.03, x + dx, z + dz));
+      }
+    }
+  }
+  // Snow caps resting cleanly on top of pine canopy tiers
+  pushOpaque(x, y + h + 3, z, 0xf2f7fc);
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      if ((dx !== 0 || dz !== 0) && Math.abs(dx) + Math.abs(dz) <= 1) {
+        pushOpaque(x + dx, y + h + 2.7, z + dz, 0xebf3fa, 1, 0.4, 1);
+      }
+    }
+  }
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) === 2 && Math.abs(dx) + Math.abs(dz) < 4 && rand() > 0.25) {
+        pushOpaque(x + dx, y + h + 0.7, z + dz, 0xeef5fc, 1, 0.4, 1);
+      }
+    }
+  }
+}
+
+function buildJungleTree(x, y, z) {
+  const h = 5 + Math.floor(rand() * 5);
+  for (let i = 1; i <= h; i++) pushOpaque(x, y + i, z, 0x4f3a25);
+  const r = 2 + (rand() > 0.65 ? 1 : 0);
+  for (let dy = 0; dy <= 2; dy++) {
+    const rad = dy === 2 ? Math.max(1, r - 1) : r;
+    for (let dx = -rad; dx <= rad; dx++) {
+      for (let dz = -rad; dz <= rad; dz++) {
+        if (Math.abs(dx) === rad && Math.abs(dz) === rad && rand() > 0.35) continue;
+        const col = dy === 2 ? varyHex(0x289948, 0.04, x + dx, z + dz) : varyHex(0x1b7334, 0.04, x + dx, z + dz);
+        pushOpaque(x + dx, y + h + dy, z + dz, col);
+      }
+    }
+  }
+  if (rand() > 0.45) {
+    const vx = x + (rand() > 0.5 ? r : -r);
+    for (let vy = h - 1; vy >= Math.max(2, h - 3); vy--) {
+      pushOpaque(vx, y + vy, z, 0x2f8740, 0.35, 1, 0.35);
+    }
+  }
+}
+
+function buildSwampMangrove(x, y, z) {
+  const h = 3 + Math.floor(rand() * 2);
+  pushOpaque(x - 1, y + 1, z, 0x4a3d2a, 0.6, 1.2, 0.6);
+  pushOpaque(x + 1, y + 1, z, 0x4a3d2a, 0.6, 1.2, 0.6);
+  pushOpaque(x, y + 1, z + 1, 0x4a3d2a, 0.6, 1.2, 0.6);
+  for (let i = 1; i <= h; i++) pushOpaque(x, y + i, z, 0x4f422e);
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+      pushOpaque(x + dx, y + h + 1, z + dz, varyHex(0x4b692f, 0.04, x + dx, z + dz));
+      if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
+        pushOpaque(x + dx, y + h + 2, z + dz, varyHex(0x5a7a38, 0.04, x + dx, z + dz));
+      }
+    }
+  }
+}
+
+function buildFloweringTree(x, y, z) {
+  const h = 3 + Math.floor(rand() * 3);
+  for (let i = 1; i <= h; i++) pushOpaque(x, y + i, z, 0x6e4e3d);
+  const pinks = [0xff8ac4, 0xffa6d4, 0xf26bb0, 0xffc2e2];
+  for (let dy = 0; dy <= 2; dy++) {
+    const rad = dy === 1 ? 2 : 1;
+    for (let dx = -rad; dx <= rad; dx++) {
+      for (let dz = -rad; dz <= rad; dz++) {
+        if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2 && rand() > 0.3) continue;
+        const p = pinks[Math.floor(rand() * pinks.length)];
+        pushOpaque(x + dx, y + h + dy, z + dz, p);
+      }
+    }
+  }
+}
+
+function buildOakTree(x, y, z) {
+  const h = 3 + Math.floor(rand() * 2);
+  for (let i = 1; i <= h; i++) pushOpaque(x, y + i, z, 0x6b4c30);
+  for (let dy = 0; dy <= 1; dy++) {
+    const rad = dy === 0 ? 2 : 1;
+    for (let dx = -rad; dx <= rad; dx++) {
+      for (let dz = -rad; dz <= rad; dz++) {
+        if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+        pushOpaque(x + dx, y + h + dy, z + dz, varyHex(0x4e8f38, 0.04, x + dx, z + dz));
+      }
+    }
+  }
+}
+
+function buildCactus(x, y, z) {
+  const h = 3 + Math.floor(rand() * 3);
+  for (let i = 1; i <= h; i++) {
+    pushOpaque(x, y + i, z, varyHex(0x3a8238, 0.03, x, y + i), 0.78, 1, 0.78);
+  }
+  if (h >= 4 && rand() > 0.25) {
+    const side = rand() > 0.5 ? 1 : -1;
+    if (rand() > 0.5) {
+      pushOpaque(x + side, y + 2, z, 0x3a8238, 0.72, 0.72, 0.72);
+      pushOpaque(x + side, y + 3, z, 0x3a8238, 0.72, 1.0, 0.72);
+    } else {
+      pushOpaque(x, y + 2, z + side, 0x3a8238, 0.72, 0.72, 0.72);
+      pushOpaque(x, y + 3, z + side, 0x3a8238, 0.72, 1.0, 0.72);
+    }
+  }
+}
+
+function buildPalm(x, y, z) {
+  const leanX = rand() > 0.5 ? 1 : -1;
+  pushOpaque(x, y + 1, z, 0x8a6a42, 0.7, 1, 0.7);
+  pushOpaque(x, y + 2, z, 0x8a6a42, 0.7, 1, 0.7);
+  pushOpaque(x + leanX * 0.5, y + 3, z, 0x8a6a42, 0.7, 1, 0.7);
+  pushOpaque(x + leanX, y + 4, z, 0x8a6a42, 0.7, 1, 0.7);
+  const cx = x + leanX, cy = y + 5;
+  pushOpaque(cx, cy, z, 0x4ca638);
+  pushOpaque(cx + 1, cy, z, 0x4ca638, 1, 0.5, 0.8);
+  pushOpaque(cx + 2, cy - 0.5, z, 0x3e8f2c, 0.9, 0.5, 0.7);
+  pushOpaque(cx - 1, cy, z, 0x4ca638, 1, 0.5, 0.8);
+  pushOpaque(cx - 2, cy - 0.5, z, 0x3e8f2c, 0.9, 0.5, 0.7);
+  pushOpaque(cx, cy, z + 1, 0x4ca638, 0.8, 0.5, 1);
+  pushOpaque(cx, cy - 0.5, z + 2, 0x3e8f2c, 0.7, 0.5, 0.9);
+  pushOpaque(cx, cy, z - 1, 0x4ca638, 0.8, 0.5, 1);
+  pushOpaque(cx, cy - 0.5, z - 2, 0x3e8f2c, 0.7, 0.5, 0.9);
+}
+
+// Populate flora across biomes with ecological density & spacing
+const occupiedTree = new Set();
+function canPlaceTree(x, z, spacing) {
+  for (let dz = -spacing; dz <= spacing; dz++) {
+    for (let dx = -spacing; dx <= spacing; dx++) {
+      if (occupiedTree.has((x + dx) * 1000 + (z + dz))) return false;
+    }
+  }
+  occupiedTree.add(x * 1000 + z);
+  return true;
+}
+
+for (let z = -HALF + 2; z < HALF - 2; z++) {
+  for (let x = -HALF + 2; x < HALF - 2; x++) {
+    const id = idx(x, z);
+    const flags = gridFlags[id];
+    if (!(flags & 1)) continue;
+    const isWater = !!(flags & 2);
+    const isLava = !!(flags & 4);
+    const isObsidian = !!(flags & 8);
+    const isBeach = !!(flags & 32);
+    const isSwampWater = !!(flags & 64);
+    const b = gridBiome[id];
+    const h = gridH[id];
+
+    if (isLava || isObsidian) continue;
+
+    if (isSwampWater && rand() < 0.09) {
+      pushOpaque(x, gridWaterH[id] + 0.55, z, 0x528f32, 0.75, 0.14, 0.75);
+      continue;
+    }
+    if (isWater) continue;
+
+    if (isBeach) {
+      if (rand() < 0.025 && canPlaceTree(x, z, 4)) buildPalm(x, h, z);
+      continue;
+    }
+
+    if (b === BIOME.CONIFER) {
+      if (rand() < 0.11 && canPlaceTree(x, z, 2)) buildSnowConifer(x, h, z);
+    } else if (b === BIOME.JUNGLE) {
+      if (fbm(x * 0.18, z * 0.18, 2) > 0.34 && rand() < 0.14 && canPlaceTree(x, z, 2)) {
+        buildJungleTree(x, h, z);
+      } else if (rand() < 0.08) {
+        pushOpaque(x, h + 0.7, z, 0x2a853c, 0.75, 0.65, 0.75);
+      }
+    } else if (b === BIOME.SWAMP) {
+      if (rand() < 0.075 && canPlaceTree(x, z, 3)) buildSwampMangrove(x, h, z);
+      else if (rand() < 0.06) pushOpaque(x, h + 0.7, z, 0x5e7035, 0.55, 0.6, 0.55);
+    } else if (b === BIOME.GROVE) {
+      if (rand() < 0.11 && canPlaceTree(x, z, 2)) {
+        buildFloweringTree(x, h, z);
+      } else if (rand() < 0.14) {
+        const fc = rand() > 0.4 ? 0xff9cd0 : 0xffd1eb;
+        pushOpaque(x, h + 0.68, z, fc, 0.38, 0.38, 0.38);
+      }
+    } else if (b === BIOME.GRASSLANDS) {
+      if (rand() < 0.012 && canPlaceTree(x, z, 4)) {
+        buildOakTree(x, h, z);
+      } else if (rand() < 0.075) {
+        const fc = rand() > 0.45 ? 0xf7e359 : 0xf5f7f2;
+        pushOpaque(x, h + 0.66, z, fc, 0.34, 0.36, 0.34);
+      }
+    } else if (b === BIOME.HIGHLANDS) {
+      if (rand() < 0.045) {
+        if (rand() > 0.45) pushOpaque(x, h + 0.72, z, 0x677859, 0.7, 0.55, 0.7);
+        else pushOpaque(x, h + 0.75, z, 0x7a8288, 0.85, 0.65, 0.85);
+      }
+    } else if (b === BIOME.DESERT) {
+      if (h <= 5 && !(flags & 16)) {
+        if (rand() < 0.032 && canPlaceTree(x, z, 3)) buildCactus(x, h, z);
+        else if (rand() < 0.018) pushOpaque(x, h + 0.68, z, 0x9e8c52, 0.5, 0.45, 0.5);
+      }
+    }
+  }
+}
+
+// ============================================================================
+// BUILD INSTANCED MESHES FOR WORLD GEOMETRY
+// ============================================================================
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+
+// 1. Opaque terrain & flora
+const opaqueMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const opaqueMesh = new THREE.InstancedMesh(unitBox, opaqueMat, opaqueBlocks.length);
+opaqueMesh.castShadow = true;
+opaqueMesh.receiveShadow = true;
+for (let i = 0; i < opaqueBlocks.length; i++) {
+  const b = opaqueBlocks[i];
+  dummy.position.set(b.x, b.y, b.z);
+  dummy.scale.set(b.sx, b.sy, b.sz);
+  dummy.updateMatrix();
+  opaqueMesh.setMatrixAt(i, dummy.matrix);
+  tmpColor.setHex(b.color);
+  opaqueMesh.setColorAt(i, tmpColor);
+}
+opaqueMesh.instanceMatrix.needsUpdate = true;
+opaqueMesh.instanceColor.needsUpdate = true;
+scene.add(opaqueMesh);
+
+// 2. Water blocks (translucent flat Lambert)
+const waterMat = new THREE.MeshLambertMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.82,
+});
+const waterMesh = new THREE.InstancedMesh(unitBox, waterMat, waterBlocks.length);
+waterMesh.receiveShadow = true;
+for (let i = 0; i < waterBlocks.length; i++) {
+  const w = waterBlocks[i];
+  dummy.position.set(w.x, w.y, w.z);
+  dummy.scale.set(1, w.sy, 1);
+  dummy.updateMatrix();
+  waterMesh.setMatrixAt(i, dummy.matrix);
+  tmpColor.setHex(w.color);
+  waterMesh.setColorAt(i, tmpColor);
+}
+waterMesh.instanceMatrix.needsUpdate = true;
+waterMesh.instanceColor.needsUpdate = true;
+scene.add(waterMesh);
+
+// 3. Emissive blocks (lava, volcano crater, blue glowing mineral seams)
+const emissiveMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const emissiveMesh = new THREE.InstancedMesh(unitBox, emissiveMat, emissiveBlocks.length);
+for (let i = 0; i < emissiveBlocks.length; i++) {
+  const e = emissiveBlocks[i];
+  dummy.position.set(e.x, e.y, e.z);
+  dummy.scale.set(1, 1, 1);
+  dummy.updateMatrix();
+  emissiveMesh.setMatrixAt(i, dummy.matrix);
+  tmpColor.setHex(e.color);
+  emissiveMesh.setColorAt(i, tmpColor);
+}
+emissiveMesh.instanceMatrix.needsUpdate = true;
+emissiveMesh.instanceColor.needsUpdate = true;
+scene.add(emissiveMesh);
+
+// ============================================================================
+// VOXEL FAUNA (DEER, FOXES, MARSH CREATURES, SEABIRDS, FISH)
+// ============================================================================
+const animals = [];
+
+function makeVoxelAnimal(type) {
+  const g = new THREE.Group();
+  const addPart = (w, h, d, x, y, z, hex) => {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshLambertMaterial({ color: hex })
+    );
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    g.add(m);
+  };
+
+  if (type === 'deer') {
+    const fur = 0x9c6e44;
+    addPart(0.55, 0.45, 0.95, 0, 0.65, 0, fur);
+    addPart(0.32, 0.42, 0.32, 0, 1.0, 0.42, fur);
+    addPart(0.36, 0.30, 0.42, 0, 1.25, 0.55, 0x875d38);
+    addPart(0.14, 0.48, 0.14, -0.17, 0.24, 0.32, 0x6b4728);
+    addPart(0.14, 0.48, 0.14, 0.17, 0.24, 0.32, 0x6b4728);
+    addPart(0.14, 0.48, 0.14, -0.17, 0.24, -0.32, 0x6b4728);
+    addPart(0.14, 0.48, 0.14, 0.17, 0.24, -0.32, 0x6b4728);
+    if (rand() > 0.45) {
+      addPart(0.07, 0.30, 0.07, -0.15, 1.5, 0.52, 0xd9c8a9);
+      addPart(0.07, 0.30, 0.07, 0.15, 1.5, 0.52, 0xd9c8a9);
+    }
+  } else if (type === 'fox') {
+    const fur = 0xd9732b;
+    addPart(0.42, 0.34, 0.72, 0, 0.42, 0, fur);
+    addPart(0.34, 0.28, 0.36, 0, 0.58, 0.42, fur);
+    addPart(0.18, 0.16, 0.45, 0, 0.42, -0.52, 0xf2ebe1);
+    addPart(0.12, 0.3, 0.12, -0.13, 0.15, 0.22, 0x452b1a);
+    addPart(0.12, 0.3, 0.12, 0.13, 0.15, 0.22, 0x452b1a);
+    addPart(0.12, 0.3, 0.12, -0.13, 0.15, -0.22, 0x452b1a);
+    addPart(0.12, 0.3, 0.12, 0.13, 0.15, -0.22, 0x452b1a);
+  } else if (type === 'marsh') {
+    addPart(0.55, 0.28, 0.62, 0, 0.24, 0, 0x436932);
+    addPart(0.26, 0.22, 0.26, 0, 0.25, 0.38, 0x5c8a45);
+    addPart(0.14, 0.14, 0.14, -0.25, 0.1, 0.18, 0x4c7338);
+    addPart(0.14, 0.14, 0.14, 0.25, 0.1, 0.18, 0x4c7338);
+    addPart(0.14, 0.14, 0.14, -0.25, 0.1, -0.18, 0x4c7338);
+    addPart(0.14, 0.14, 0.14, 0.25, 0.1, -0.18, 0x4c7338);
+  } else if (type === 'bird') {
+    addPart(0.3, 0.2, 0.6, 0, 0, 0, 0xf5f7fa);
+    addPart(1.1, 0.08, 0.28, 0, 0.04, 0.02, 0xe2e8f0);
+    addPart(0.14, 0.12, 0.2, 0, 0.02, 0.36, 0xf5a623);
+  } else if (type === 'fish') {
+    addPart(0.18, 0.22, 0.52, 0, 0, 0, 0xff8c3a);
+    addPart(0.08, 0.26, 0.2, 0, 0, -0.32, 0xffb347);
+  }
+  return g;
+}
+
+function getGroundY(x, z) {
+  const gx = clamp(Math.round(x), -HALF, HALF);
+  const gz = clamp(Math.round(z), -HALF, HALF);
+  const id = idx(gx, gz);
+  if (!(gridFlags[id] & 1)) return null;
+  if (gridFlags[id] & 2) return gridWaterH[id] + 0.5;
+  return gridH[id] + 0.5;
+}
+
+function spawnLandAnimals(type, targetBiomes, count) {
+  let placed = 0, tries = 0;
+  while (placed < count && tries < 600) {
+    tries++;
+    const x = Math.round((rand() * 2 - 1) * (HALF - 6));
+    const z = Math.round((rand() * 2 - 1) * (HALF - 6));
+    const id = idx(x, z);
+    if (!(gridFlags[id] & 1)) continue;
+    if (gridFlags[id] & (2 | 4 | 8)) continue;
+    if (!targetBiomes.includes(gridBiome[id])) continue;
+    const mesh = makeVoxelAnimal(type);
+    const y = gridH[id] + 0.5;
+    mesh.position.set(x, y, z);
+    scene.add(mesh);
+    animals.push({
+      type,
+      mesh,
+      homeX: x,
+      homeZ: z,
+      x,
+      z,
+      angle: rand() * Math.PI * 2,
+      speed: type === 'marsh' ? 0.55 : (type === 'fox' ? 1.55 : 1.15),
+      phase: rand() * 10,
+      allowedBiomes: targetBiomes,
+    });
+    placed++;
+  }
+}
+
+spawnLandAnimals('deer', [BIOME.GRASSLANDS], 7);
+spawnLandAnimals('deer', [BIOME.GROVE], 4);
+spawnLandAnimals('deer', [BIOME.CONIFER], 4);
+spawnLandAnimals('deer', [BIOME.JUNGLE], 3);
+spawnLandAnimals('fox', [BIOME.DESERT], 6);
+spawnLandAnimals('marsh', [BIOME.SWAMP], 5);
+
+// Coastal seabirds circling over ocean & delta
+for (let i = 0; i < 6; i++) {
+  const mesh = makeVoxelAnimal('bird');
+  const cx = -24 + rand() * 22;
+  const cz = 26 + rand() * 16;
+  const r = 6 + rand() * 8;
+  const alt = 10 + rand() * 7;
+  scene.add(mesh);
+  animals.push({
+    type: 'bird',
+    mesh,
+    cx,
+    cz,
+    r,
+    alt,
+    angle: rand() * Math.PI * 2,
+    speed: 0.45 + rand() * 0.25,
+    phase: rand() * 6,
+  });
+}
+
+// Shallow lagoon fish
+for (let i = 0; i < 6; i++) {
+  const mesh = makeVoxelAnimal('fish');
+  const cx = -26 + rand() * 18;
+  const cz = 36 + rand() * 8;
+  scene.add(mesh);
+  animals.push({
+    type: 'fish',
+    mesh,
+    cx,
+    cz,
+    r: 2.5 + rand() * 2.5,
+    alt: -0.55,
+    angle: rand() * Math.PI * 2,
+    speed: 0.6 + rand() * 0.35,
+    phase: rand() * 6,
+  });
+}
+
+// ============================================================================
+// CLOUDS, WEATHER SYSTEMS & WATERFALL PARTICLES
+// ============================================================================
+function createVoxelCloud(cx, cy, cz, w, d, colorHex, opacity = 0.88) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: colorHex, transparent: true, opacity });
+  for (let dx = -w; dx <= w; dx += 2) {
+    for (let dz = -d; dz <= d; dz += 2) {
+      const dist = Math.hypot(dx / (w + 1), dz / (d + 1));
+      if (dist > 0.95 && rand() > 0.35) continue;
+      const h = dist < 0.5 ? 2.4 : 1.5;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(2.2, h, 2.2), mat);
+      m.position.set(dx, (rand() - 0.5) * 0.6, dz);
+      group.add(m);
+    }
+  }
+  group.position.set(cx, cy, cz);
+  scene.add(group);
+  return { group, mat, baseX: cx, baseZ: cz, baseOpacity: opacity };
+}
+
+const clouds = {
+  conifer: [
+    createVoxelCloud(-8, 25, -19, 7, 4, 0xe8eff7, 0.9),
+    createVoxelCloud(4, 26, -18, 6, 4, 0xe2ebf5, 0.88),
+  ],
+  jungle: [
+    createVoxelCloud(-25, 24, 0, 8, 6, 0x8f9dad, 0.88),
+    createVoxelCloud(-18, 25, 8, 6, 5, 0x9aa8b8, 0.85),
+  ],
+  highlands: [
+    createVoxelCloud(26, 26, -17, 6, 4, 0xc8d4e0, 0.78),
+  ],
+};
+
+function createParticlePool(count, colorHex, sx, sy, sz, opacity = 0.85, unlit = false) {
+  const mat = unlit
+    ? new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity })
+    : new THREE.MeshLambertMaterial({ color: colorHex, transparent: true, opacity });
+  const mesh = new THREE.InstancedMesh(unitBox, mat, count);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return { mesh, mat, count, sx, sy, sz, data: [] };
+}
+
+// 1. Conifer Snowfall
+const snowPool = createParticlePool(220, 0xf5faff, 0.28, 0.28, 0.28, 0.92, true);
+for (let i = 0; i < snowPool.count; i++) {
+  snowPool.data.push({
+    x: -18 + rand() * 28,
+    y: 10 + rand() * 15,
+    z: -25 + rand() * 13,
+    vy: 2.2 + rand() * 1.4,
+    drift: rand() * 6.28,
+  });
+}
+
+// 2. Behind-face Alpine Blizzard
+const blizzardPool = createParticlePool(180, 0xf2f7ff, 2.8, 0.28, 0.35, 0.75, true);
+for (let i = 0; i < blizzardPool.count; i++) {
+  blizzardPool.data.push({
+    x: -26 + rand() * 48,
+    y: 12 + rand() * 19,
+    z: -48 + rand() * 10,
+    vx: 18 + rand() * 12,
+    vy: -1.5 + rand() * 2.5,
+  });
+}
+
+// 3. Jungle & Highland Rain shafts
+const rainPool = createParticlePool(260, 0x6ecbff, 0.12, 1.55, 0.12, 0.68, true);
+for (let i = 0; i < rainPool.count; i++) {
+  const inHighlands = i > 205;
+  rainPool.data.push({
+    inHighlands,
+    x: inHighlands ? (14 + rand() * 24) : (-36 + rand() * 24),
+    y: 6 + rand() * 18,
+    z: inHighlands ? (-26 + rand() * 18) : (-12 + rand() * 26),
+    vy: 16 + rand() * 7,
+  });
+}
+
+// 4. Desert Sandstorm / Dust wind sheets
+const sandPool = createParticlePool(150, 0xdcb46e, 2.6, 0.32, 0.4, 0.62, false);
+for (let i = 0; i < sandPool.count; i++) {
+  sandPool.data.push({
+    x: 0 + rand() * 34,
+    y: 4.5 + rand() * 8.5,
+    z: 19 + rand() * 23,
+    vx: 14 + rand() * 9,
+    vz: -2 + rand() * 4,
+  });
+}
+
+// 5. Mist & Evaporation
+const mistPool = createParticlePool(110, 0xdde8f0, 1.8, 0.75, 1.8, 0.32, false);
+for (let i = 0; i < mistPool.count; i++) {
+  let zone = 'jungle';
+  let x, y, z;
+  if (i < 42) {
+    zone = 'jungle';
+    x = -34 + rand() * 20; y = 6 + rand() * 6; z = -10 + rand() * 22;
+  } else if (i < 74) {
+    zone = 'swamp';
+    x = -47 + rand() * 13; y = 2.0 + rand() * 2.4; z = -20 + rand() * 20;
+  } else if (i < 95) {
+    zone = 'highlands';
+    x = 16 + rand() * 20; y = 12 + rand() * 3.5; z = -24 + rand() * 16;
+  } else {
+    zone = 'obsidian';
+    x = 36 + rand() * 5; y = 2 + rand() * 4; z = 35 + rand() * 5;
+  }
+  mistPool.data.push({ zone, x, y, z, baseY: y, phase: rand() * 6.28, vy: 0.55 + rand() * 0.5 });
+}
+
+// 6. Volcano Ash Plume & Periodic Eruption Embers
+const ashPool = createParticlePool(90, 0x3b383d, 1.15, 1.15, 1.15, 0.72, false);
+for (let i = 0; i < ashPool.count; i++) {
+  ashPool.data.push({
+    x: 44 + (rand() - 0.5) * 3,
+    y: 25 + rand() * 22,
+    z: 24 + (rand() - 0.5) * 3,
+    vy: 2.5 + rand() * 2.2,
+    vx: 0.8 + rand() * 1.6,
+    vz: (rand() - 0.5) * 1.8,
+  });
+}
+
+const emberPool = createParticlePool(65, 0xff6214, 0.42, 0.42, 0.42, 0.95, true);
+for (let i = 0; i < emberPool.count; i++) {
+  emberPool.data.push({
+    x: 44, y: 24, z: 24,
+    vx: (rand() - 0.5) * 7,
+    vy: 8 + rand() * 10,
+    vz: (rand() - 0.5) * 7,
+    life: rand(),
+  });
+}
+
+// 7. Animated Waterfall Falling Foam
+const wfCount = Math.max(1, Math.min(260, waterfalls.length * 4));
+const wfPool = createParticlePool(wfCount, 0xa8f4ff, 0.52, 0.9, 0.52, 0.82, true);
+for (let i = 0; i < wfPool.count; i++) {
+  const wf = waterfalls[i % waterfalls.length];
+  wfPool.data.push({
+    wf,
+    t: rand(),
+    speed: 0.45 + rand() * 0.35,
+  });
+}
+
+// ============================================================================
+// UI: BIOME LEGEND & SMOOTH CAMERA FLY-TO
+// ============================================================================
+const VIEWS = [
+  {
+    id: 'overview',
+    name: 'Whole Island',
+    sub: 'High orbit overview',
+    color: '#ffffff',
+    pos: [-42, 74, 98],
+    target: [2, 3, 2],
+  },
+  {
+    id: 'mountains',
+    name: 'Snow Mountains',
+    sub: 'Alpine peaks · rear blizzard',
+    color: '#edf4fc',
+    pos: [-26, 46, -84],
+    target: [-4, 17, -36],
+  },
+  {
+    id: 'conifer',
+    name: 'Snowy Conifer Forest',
+    sub: 'Elevated foothills · snowfall',
+    color: '#25523b',
+    pos: [-22, 30, 8],
+    target: [-4, 11, -19],
+  },
+  {
+    id: 'highlands',
+    name: 'Temperate Highlands',
+    sub: 'Elevated plain · mist & slope',
+    color: '#7d8f6a',
+    pos: [58, 34, -36],
+    target: [25, 11, -16],
+  },
+  {
+    id: 'jungle',
+    name: 'Dense Jungle',
+    sub: 'Emerald canopy · rain & falls',
+    color: '#247a3a',
+    pos: [-58, 30, 22],
+    target: [-23, 7, 1],
+  },
+  {
+    id: 'swamp',
+    name: 'Backwater Swamp',
+    sub: 'Murky pools · mangroves & mist',
+    color: '#556634',
+    pos: [-74, 24, -18],
+    target: [-42, 2, -10],
+  },
+  {
+    id: 'grasslands',
+    name: 'Central Grasslands',
+    sub: 'Flat plateau · winding rivers',
+    color: '#75b046',
+    pos: [-18, 28, 38],
+    target: [-3, 4, 9],
+  },
+  {
+    id: 'grove',
+    name: 'Flowering Grove',
+    sub: 'Moist pink basin · brook',
+    color: '#f282bd',
+    pos: [52, 24, 24],
+    target: [25, 5, 6],
+  },
+  {
+    id: 'desert',
+    name: 'Desert',
+    sub: 'Sandstone peaks · sandstorm',
+    color: '#e5bf67',
+    pos: [14, 28, 72],
+    target: [17, 6, 31],
+  },
+  {
+    id: 'volcano',
+    name: 'Volcanic Wasteland',
+    sub: 'Eruptions · lava & obsidian',
+    color: '#e04514',
+    pos: [78, 36, 54],
+    target: [43, 14, 25],
+  },
+  {
+    id: 'coast',
+    name: 'Coast & Ocean',
+    sub: 'Braided delta · reefs & falls',
+    color: '#28c9c9',
+    pos: [-48, 30, 68],
+    target: [-16, 0, 32],
+  },
+];
+
+let camAnim = null;
+const legendList = document.getElementById('legend-list');
+const legendButtons = new Map();
+
+function setActiveLegend(id) {
+  legendButtons.forEach((btn, key) => btn.classList.toggle('active', key === id));
+}
+
+function flyToView(view) {
+  setActiveLegend(view.id);
+  camAnim = {
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(...view.pos),
+    startTarget: controls.target.clone(),
+    endTarget: new THREE.Vector3(...view.target),
+    t: 0,
+    dur: 1.15,
+  };
+}
+
+for (const v of VIEWS) {
+  const btn = document.createElement('button');
+  btn.className = 'legend-item' + (v.id === 'overview' ? ' active' : '');
+  btn.innerHTML = `
+    <span class="swatch" style="background:${v.color}"></span>
+    <span class="legend-text">
+      <span class="legend-name">${v.name}</span>
+      <span class="legend-sub">${v.sub}</span>
+    </span>`;
+  btn.addEventListener('click', () => flyToView(v));
+  legendList.appendChild(btn);
+  legendButtons.set(v.id, btn);
+}
+
+controls.addEventListener('start', () => { camAnim = null; });
+
+const legendEl = document.getElementById('legend');
+const legendToggle = document.getElementById('legend-toggle');
+legendToggle.addEventListener('click', () => {
+  const collapsed = legendEl.classList.toggle('collapsed');
+  legendToggle.textContent = collapsed ? '▸' : '▾';
+});
+
+// ============================================================================
+// CYCLIC SEASONS, DAY/NIGHT SUN & STAGGERED WEATHER
+// ============================================================================
+const SEASONS = [
+  { name: 'Spring', dot: '#6ee787', tint: new THREE.Color(0xf6fff2), rainMult: 1.15, snowMult: 0.75, sandMult: 0.75 },
+  { name: 'Summer', dot: '#facc15', tint: new THREE.Color(0xfff7e0), rainMult: 0.90, snowMult: 0.55, sandMult: 1.30 },
+  { name: 'Autumn', dot: '#fb923c', tint: new THREE.Color(0xffe8cc), rainMult: 1.00, snowMult: 0.95, sandMult: 0.95 },
+  { name: 'Winter', dot: '#93c5fd', tint: new THREE.Color(0xe3f0ff), rainMult: 0.75, snowMult: 1.40, sandMult: 0.60 },
+];
+
+const seasonNameEl = document.getElementById('season-name');
+const seasonDotEl = document.getElementById('season-dot');
+const timeBadgeEl = document.getElementById('time-badge');
+
+function weatherBurst(time, period, offset, activeRatio = 0.65) {
+  const p = ((time + offset) % period) / period;
+  if (p > activeRatio) return 0;
+  const u = p / activeRatio;
+  if (u < 0.2) return u / 0.2;
+  if (u > 0.8) return (1 - u) / 0.2;
+  return 1;
+}
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+let lastSeasonIdx = -1;
+
+const daySunColor = new THREE.Color();
+const duskColor = new THREE.Color(0xff9b54);
+const noonColor = new THREE.Color(0xfff8ea);
+const nightAmb = new THREE.Color(0x1b263b);
+const dayAmb = new THREE.Color(0x9ab4d4);
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // 1. Camera fly-to animation
+  if (camAnim) {
+    camAnim.t += dt / camAnim.dur;
+    const u = Math.min(camAnim.t, 1);
+    const ease = 1 - Math.pow(1 - u, 3);
+    camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+    controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+    if (u >= 1) camAnim = null;
+  }
+  controls.update();
+
+  // 2. Seasonal cycle (~32s per season)
+  const seasonDur = 32;
+  const seasonPos = (elapsed / seasonDur) % 4;
+  const sIdx = Math.floor(seasonPos);
+  const sNext = (sIdx + 1) % 4;
+  const sBlend = smoothstep(0.82, 1.0, seasonPos - sIdx);
+  const curSeason = SEASONS[sIdx];
+  const nextSeason = SEASONS[sNext];
+
+  if (sIdx !== lastSeasonIdx) {
+    lastSeasonIdx = sIdx;
+    seasonNameEl.textContent = curSeason.name;
+    seasonDotEl.style.background = curSeason.dot;
+  }
+
+  const seasonTint = curSeason.tint.clone().lerp(nextSeason.tint, sBlend);
+  const rainMult = lerp(curSeason.rainMult, nextSeason.rainMult, sBlend);
+  const snowMult = lerp(curSeason.snowMult, nextSeason.snowMult, sBlend);
+  const sandMult = lerp(curSeason.sandMult, nextSeason.sandMult, sBlend);
+
+  // 3. Cyclic Day / Night with visible square sun
+  const dayPeriod = 90;
+  const sunAngle = (elapsed / dayPeriod) * Math.PI * 2 + 1.15;
+  const sunOrbitR = 138;
+  const sunX = Math.cos(sunAngle) * sunOrbitR;
+  const sunY = Math.sin(sunAngle) * sunOrbitR;
+  const sunZ = Math.cos(sunAngle * 0.5) * 42 + 18;
+
+  sunMesh.position.set(sunX, sunY, sunZ);
+  sunMesh.lookAt(0, 0, 0);
+  sunMesh.visible = sunY > -18;
+
+  const dayFactor = smoothstep(-0.18, 0.35, Math.sin(sunAngle));
+  const duskFactor = 1 - Math.abs(Math.sin(sunAngle) - 0.12) * 3.2;
+
+  sunLight.position.set(
+    sunX * 0.75,
+    Math.max(12, sunY * 0.85),
+    sunZ * 0.75
+  );
+
+  // Weather burst intensities (staggered per biome)
+  const wJungleRain = weatherBurst(elapsed, 24, 0, 0.68) * rainMult;
+  const wSnowfall = weatherBurst(elapsed, 26, 7, 0.70) * snowMult;
+  const wBlizzard = weatherBurst(elapsed, 22, 3, 0.78) * snowMult;
+  const wSandstorm = weatherBurst(elapsed, 28, 12, 0.60) * sandMult;
+  const wEruption = weatherBurst(elapsed, 20, 5, 0.35);
+
+  // Lighting intensity & tinting
+  daySunColor.copy(noonColor);
+  if (duskFactor > 0) daySunColor.lerp(duskColor, clamp(duskFactor * 0.65, 0, 0.65));
+  daySunColor.multiply(seasonTint);
+
+  const stormDim = 1 - wJungleRain * 0.08;
+  sunLight.color.copy(daySunColor);
+  sunLight.intensity = lerp(0.08, 1.62, dayFactor) * stormDim;
+
+  ambientLight.color.copy(nightAmb).lerp(dayAmb, dayFactor).multiply(seasonTint);
+  ambientLight.intensity = lerp(0.24, 0.56, dayFactor);
+  hemiLight.intensity = lerp(0.14, 0.44, dayFactor);
+
+  sunMesh.material.color.copy(daySunColor);
+  const sinS = Math.sin(sunAngle);
+  if (sinS > 0.35) timeBadgeEl.textContent = 'Day';
+  else if (sinS > -0.05) timeBadgeEl.textContent = Math.cos(sunAngle) > 0 ? 'Dawn' : 'Dusk';
+  else timeBadgeEl.textContent = 'Night';
+
+  // Volcanic ember glow pulse
+  volcanoLight.intensity = 1.9 + wEruption * 2.8 + Math.sin(elapsed * 7.5) * 0.35;
+  volcanoPoolLight.intensity = 1.2 + Math.sin(elapsed * 5.2) * 0.25;
+
+  // 4. Animate Clouds
+  clouds.conifer.forEach((c, i) => {
+    c.group.position.x = c.baseX + Math.sin(elapsed * 0.18 + i) * 3.5;
+    c.mat.opacity = c.baseOpacity * (0.45 + 0.55 * clamp(wSnowfall, 0, 1));
+  });
+  clouds.jungle.forEach((c, i) => {
+    c.group.position.x = c.baseX + Math.sin(elapsed * 0.14 + i * 1.7) * 4.0;
+    c.mat.opacity = c.baseOpacity * (0.42 + 0.58 * clamp(wJungleRain, 0, 1));
+  });
+  clouds.highlands.forEach((c, i) => {
+    c.group.position.x = c.baseX + Math.cos(elapsed * 0.16 + i) * 3.0;
+    c.mat.opacity = c.baseOpacity * (0.35 + 0.5 * clamp(wJungleRain, 0, 1));
+  });
+
+  // 5. Update Weather Particles
+  snowPool.mat.opacity = 0.9 * clamp(wSnowfall, 0, 1);
+  snowPool.mesh.visible = snowPool.mat.opacity > 0.03;
+  if (snowPool.mesh.visible) {
+    for (let i = 0; i < snowPool.count; i++) {
+      const p = snowPool.data[i];
+      p.y -= p.vy * dt;
+      p.x += Math.sin(elapsed * 1.6 + p.drift) * 0.8 * dt;
+      if (p.y < 9.5) {
+        p.y = 24.5;
+        p.x = -18 + hash2(i, elapsed) * 28;
+      }
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.scale.set(snowPool.sx, snowPool.sy, snowPool.sz);
+      dummy.updateMatrix();
+      snowPool.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    snowPool.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  blizzardPool.mat.opacity = 0.78 * clamp(wBlizzard, 0, 1);
+  blizzardPool.mesh.visible = blizzardPool.mat.opacity > 0.03;
+  if (blizzardPool.mesh.visible) {
+    for (let i = 0; i < blizzardPool.count; i++) {
+      const p = blizzardPool.data[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt * 0.4;
+      if (p.x > 22) {
+        p.x = -26;
+        p.y = 12 + hash2(i, elapsed * 0.5) * 19;
+      }
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.scale.set(blizzardPool.sx, blizzardPool.sy, blizzardPool.sz);
+      dummy.updateMatrix();
+      blizzardPool.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    blizzardPool.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  rainPool.mat.opacity = 0.68 * clamp(wJungleRain, 0, 1);
+  rainPool.mesh.visible = rainPool.mat.opacity > 0.03;
+  if (rainPool.mesh.visible) {
+    for (let i = 0; i < rainPool.count; i++) {
+      const p = rainPool.data[i];
+      p.y -= p.vy * dt;
+      const floorY = p.inHighlands ? 11 : 5;
+      if (p.y < floorY) p.y = 23.5 + (i % 3);
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.scale.set(rainPool.sx, rainPool.sy, rainPool.sz);
+      dummy.updateMatrix();
+      rainPool.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    rainPool.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  sandPool.mat.opacity = 0.62 * clamp(wSandstorm, 0, 1);
+  sandPool.mesh.visible = sandPool.mat.opacity > 0.03;
+  if (sandPool.mesh.visible) {
+    for (let i = 0; i < sandPool.count; i++) {
+      const p = sandPool.data[i];
+      p.x += p.vx * dt;
+      p.z += p.vz * dt;
+      if (p.x > 34) {
+        p.x = 0;
+        p.z = 19 + hash2(i, elapsed) * 22;
+      }
+      dummy.position.set(p.x, p.y + Math.sin(elapsed * 3 + i) * 0.35, p.z);
+      dummy.scale.set(sandPool.sx, sandPool.sy, sandPool.sz);
+      dummy.updateMatrix();
+      sandPool.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    sandPool.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  for (let i = 0; i < mistPool.count; i++) {
+    const p = mistPool.data[i];
+    p.y += p.vy * dt;
+    const maxRise = p.zone === 'swamp' ? 2.6 : 5.0;
+    if (p.y > p.baseY + maxRise) p.y = p.baseY;
+    const s = p.zone === 'obsidian' ? 0.65 : 1.0;
+    dummy.position.set(p.x + Math.sin(elapsed * 0.5 + p.phase) * 1.1, p.y, p.z);
+    dummy.scale.set(mistPool.sx * s, mistPool.sy * s, mistPool.sz * s);
+    dummy.updateMatrix();
+    mistPool.mesh.setMatrixAt(i, dummy.matrix);
+  }
+  mistPool.mesh.instanceMatrix.needsUpdate = true;
+
+  for (let i = 0; i < ashPool.count; i++) {
+    const p = ashPool.data[i];
+    p.y += p.vy * (1 + wEruption * 0.9) * dt;
+    p.x += p.vx * dt;
+    p.z += p.vz * dt;
+    if (p.y > 46 + wEruption * 10) {
+      p.x = 44 + (hash2(i, elapsed) - 0.5) * 3;
+      p.y = 25;
+      p.z = 24 + (hash2(elapsed, i) - 0.5) * 3;
+    }
+    const grow = 0.7 + ((p.y - 25) / 22) * 1.4;
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.scale.set(ashPool.sx * grow, ashPool.sy * grow, ashPool.sz * grow);
+    dummy.updateMatrix();
+    ashPool.mesh.setMatrixAt(i, dummy.matrix);
+  }
+  ashPool.mesh.instanceMatrix.needsUpdate = true;
+
+  emberPool.mesh.visible = wEruption > 0.05;
+  if (emberPool.mesh.visible) {
+    emberPool.mat.opacity = 0.95 * wEruption;
+    for (let i = 0; i < emberPool.count; i++) {
+      const p = emberPool.data[i];
+      p.life += dt * 0.65;
+      if (p.life >= 1) {
+        p.life = 0;
+        p.x = 44 + (hash2(i, elapsed) - 0.5) * 2.5;
+        p.y = 25;
+        p.z = 24 + (hash2(elapsed, i) - 0.5) * 2.5;
+        p.vx = (hash2(i * 2, elapsed) - 0.5) * 9;
+        p.vy = 11 + hash2(i, elapsed * 2) * 11;
+        p.vz = (hash2(elapsed * 2, i) - 0.5) * 9;
+      }
+      const t = p.life;
+      const ex = p.x + p.vx * t * 1.8;
+      const ey = p.y + p.vy * t * 1.6 - 14 * t * t;
+      const ez = p.z + p.vz * t * 1.8;
+      dummy.position.set(ex, ey, ez);
+      dummy.scale.set(emberPool.sx, emberPool.sy, emberPool.sz);
+      dummy.updateMatrix();
+      emberPool.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    emberPool.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  for (let i = 0; i < wfPool.count; i++) {
+    const p = wfPool.data[i];
+    p.t = (p.t + p.speed * dt) % 1;
+    const fy = p.wf.yTop - p.t * p.wf.len;
+    dummy.position.set(p.wf.x, fy, p.wf.z);
+    dummy.scale.set(wfPool.sx, wfPool.sy, wfPool.sz);
+    dummy.updateMatrix();
+    wfPool.mesh.setMatrixAt(i, dummy.matrix);
+  }
+  wfPool.mesh.instanceMatrix.needsUpdate = true;
+
+  // 6. Animate Voxel Fauna
+  for (const a of animals) {
+    if (a.type === 'bird' || a.type === 'fish') {
+      a.angle += a.speed * dt;
+      const nx = a.cx + Math.cos(a.angle) * a.r;
+      const nz = a.cz + Math.sin(a.angle) * a.r;
+      const bob = Math.sin(elapsed * 4 + a.phase) * (a.type === 'bird' ? 0.55 : 0.12);
+      a.mesh.position.set(nx, a.alt + bob, nz);
+      a.mesh.rotation.y = -a.angle;
+    } else {
+      a.angle += Math.sin(elapsed * 0.7 + a.phase) * 0.65 * dt;
+      const nx = a.x + Math.sin(a.angle) * a.speed * dt;
+      const nz = a.z + Math.cos(a.angle) * a.speed * dt;
+      const gx = clamp(Math.round(nx), -HALF, HALF);
+      const gz = clamp(Math.round(nz), -HALF, HALF);
+      const nid = idx(gx, gz);
+      const valid =
+        (gridFlags[nid] & 1) &&
+        !(gridFlags[nid] & (2 | 4 | 8)) &&
+        a.allowedBiomes.includes(gridBiome[nid]) &&
+        Math.hypot(nx - a.homeX, nz - a.homeZ) < 10;
+
+      if (valid) {
+        a.x = nx;
+        a.z = nz;
+      } else {
+        a.angle += Math.PI * 0.65;
+      }
+      const gy = getGroundY(a.x, a.z);
+      if (gy !== null) {
+        const hop = Math.abs(Math.sin(elapsed * 5.5 + a.phase)) * 0.12;
+        a.mesh.position.set(a.x, gy + hop, a.z);
+        a.mesh.rotation.y = a.angle;
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>

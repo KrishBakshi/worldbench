@@ -1,0 +1,84 @@
+{
+  "biome": "cycle",
+  "aliases": [
+    "SOURCE_TOKEN"
+  ],
+  "entities": {
+    "sun_orbit": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const sunMesh = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff0a8 }));",
+      "motion_evidence": "sunMesh.position.set(sunX, sunY, sunZ);"
+    },
+    "light_follows_sun": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "sunLight.position.set(55, 95, 45);",
+      "motion_evidence": "sunLight.position.set(sunX * 0.75, Math.max(12, sunY * 0.85), sunZ * 0.75);"
+    },
+    "night_dimming": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "ambientLight.intensity = lerp(0.24, 0.56, dayFactor);",
+      "motion_evidence": "ambientLight.intensity = lerp(0.24, 0.56, dayFactor);"
+    },
+    "dusk_dawn_tint": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "if (duskFactor > 0) daySunColor.lerp(duskColor, clamp(duskFactor * 0.65, 0, 0.65));",
+      "motion_evidence": "sunLight.color.copy(daySunColor);"
+    },
+    "season_cycle": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const seasonPos = (elapsed / seasonDur) % 4;",
+      "motion_evidence": "const seasonPos = (elapsed / seasonDur) % 4;"
+    },
+    "season_world_tint": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const seasonTint = curSeason.tint.clone().lerp(nextSeason.tint, sBlend);",
+      "motion_evidence": "ambientLight.color.copy(nightAmb).lerp(dayAmb, dayFactor).multiply(seasonTint);"
+    },
+    "season_modulates_weather": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "const rainMult = lerp(curSeason.rainMult, nextSeason.rainMult, sBlend);",
+      "motion_evidence": "const wJungleRain = weatherBurst(elapsed, 24, 0, 0.68) * rainMult;"
+    },
+    "cloud_drift_wrap": {
+      "looks_ok": true,
+      "moves_ok": true,
+      "axis": "cyclic",
+      "look_evidence": "c.group.position.x = c.baseX + Math.sin(elapsed * 0.18 + i) * 3.5;",
+      "motion_evidence": "c.group.position.x = c.baseX + Math.sin(elapsed * 0.18 + i) * 3.5;"
+    },
+    "sky_or_fog_day_cycle": {
+      "looks_ok": false,
+      "moves_ok": false,
+      "axis": "n/a",
+      "look_evidence": "not in cycle scope",
+      "motion_evidence": "not in cycle scope"
+    },
+    "moon": {
+      "looks_ok": false,
+      "moves_ok": false,
+      "axis": "n/a",
+      "look_evidence": "not in cycle scope",
+      "motion_evidence": "not in cycle scope"
+    }
+  },
+  "must_not_present": {
+    "stars_or_atmosphere_dome": {
+      "found": false,
+      "evidence": "scene.background = new THREE.Color(0x000000);"
+    }
+  }
+}

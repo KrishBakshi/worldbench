@@ -1,0 +1,85 @@
+{
+  "biomes": {
+    "mountains": {
+      "present": true,
+      "aliases": [
+        "SNOW MOUNTAIN RANGE"
+      ],
+      "placement_code": "if (bz < -25 && bx > -32 && bx < 26)",
+      "elevation_code": "h = Math.round(clamp(8 + ridge + crag, 8, 31));"
+    },
+    "forest": {
+      "present": true,
+      "aliases": [
+        "SNOWY CONIFER FOREST"
+      ],
+      "placement_code": "else if (bz >= -25 && bz < -11 && bx > -21 && bx < 12)",
+      "elevation_code": "h = Math.round(clamp(8.5 + slopeFromPeaks + hill, 8, 14));"
+    },
+    "highlands": {
+      "present": true,
+      "aliases": [
+        "TEMPERATE HIGHLANDS"
+      ],
+      "placement_code": "else if (bx >= 12 && bz < -3 && bz > -32)",
+      "elevation_code": "h = Math.round(clamp(baseH + rocky, 6, 15));"
+    },
+    "jungle": {
+      "present": true,
+      "aliases": [
+        "DENSE JUNGLE / RAINFOREST"
+      ],
+      "placement_code": "else if (bx < -11 && bz >= -17 && bz < 18)",
+      "elevation_code": "h = Math.round(clamp(4.5 + terrace + jHill, 4, 12));"
+    },
+    "swamp": {
+      "present": true,
+      "aliases": [
+        "BACKWATER SWAMP / MARSH"
+      ],
+      "placement_code": "else if (distSwamp < 12.5 && bx < -31)",
+      "elevation_code": "h = Math.round(1 + (poolN - 0.52) * 3.5);"
+    },
+    "grove": {
+      "present": true,
+      "aliases": [
+        "FLOWERING GROVE"
+      ],
+      "placement_code": "else if (bx >= 12 && bx < 36 && bz >= -3 && bz < 17)",
+      "elevation_code": "h = Math.round(clamp(3.8 + slopeN + undul, 3, 7));"
+    },
+    "grassland": {
+      "present": true,
+      "aliases": [
+        "CENTRAL GRASSLANDS"
+      ],
+      "placement_code": "else { biome = BIOME.GRASSLANDS; const gentle = (fbm(x * 0.07, z * 0.07, 2) - 0.5) * 1.3; h = Math.round(clamp(3.3 + gentle, 3, 5)); }",
+      "elevation_code": "h = Math.round(clamp(3.3 + gentle, 3, 5));"
+    },
+    "delta": {
+      "present": true,
+      "aliases": [
+        "OCEAN",
+        "BEACH"
+      ],
+      "placement_code": "if (isOceanZone && !reefIsland1 && !reefIsland2 && !reefIsland3) { biome = BIOME.OCEAN; } else if (reefIsland1 || reefIsland2 || reefIsland3) { biome = BIOME.BEACH; }",
+      "elevation_code": "h = -Math.round(clamp(1 + offshore + depthNoise * 1.4, 1, 5));"
+    },
+    "desert": {
+      "present": true,
+      "aliases": [
+        "DESERT"
+      ],
+      "placement_code": "else if (bz >= 17 && bx >= 0 && bx < 35)",
+      "elevation_code": "h = Math.round(clamp(3.2 + flatNoise + mesa, 3, 16));"
+    },
+    "volcano": {
+      "present": true,
+      "aliases": [
+        "VOLCANIC WASTELAND"
+      ],
+      "placement_code": "else if (distVolcano < 14.5 + bNoise * 0.35)",
+      "elevation_code": "h = Math.round(vh);"
+    }
+  }
+}

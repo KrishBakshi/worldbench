@@ -1,0 +1,956 @@
+{
+  "score": 79.4,
+  "max_score": 100,
+  "points_per_biome": 10,
+  "passed": false,
+  "reason": "Scored 79.4/100; incomplete biomes: mountains, forest, highlands, jungle, swamp, grove, delta, desert",
+  "biomes": {
+    "mountains": {
+      "score": 6.67,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "high_relief_peaks",
+          "label": "Tall alpine peaks as height geometry, not gentle hills",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Tall alpine peaks formed from voxel blocks.",
+          "evidence": "const ridge = Math.max(p1, p2, p3, p4);\nconst crag = (fbm(x * 0.14, z * 0.14, 3) - 0.35) * 6;\nh = Math.round(clamp(8 + ridge + crag, 8, 31));"
+        },
+        {
+          "id": "summit_snow_blocks",
+          "label": "Snow cubes on upper ridges/summits (not only a weather label)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Snow cubes covering upper ridges.",
+          "evidence": "gridColor[id] = h >= 18\n? varyHex(0xf3f7fc, 0.02, x, z)\n: (h >= 14 && hash2(x, z) > 0.38 ? varyHex(0xe5eef7, 0.03, x, z) : varyHex(0x6e7d8f, 0.04, x, z));"
+        },
+        {
+          "id": "lower_slope_rock",
+          "label": "Exposed rock/stone on lower slopes below the snowline",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Exposed stone blocks on lower mountain slopes.",
+          "evidence": "h >= 14 && hash2(x, z) > 0.38 ? varyHex(0xe5eef7, 0.03, x, z) : varyHex(0x6e7d8f, 0.04, x, z));"
+        }
+      ],
+      "lost": [
+        {
+          "id": "meltwater_stream",
+          "label": "Meltwater stream leaving the massif into the wet corridor",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.83,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "meltWest: [[-12, -31], [-15, -22], [-19, -13], [-23, -5], [-24, 3]],\nmeltCenter: [[0, -29], [-2, -20], [-4, -10], [-5, 0], [-6, 8]],",
+          "why": "not_visible"
+        },
+        {
+          "id": "summit_blizzard",
+          "label": "Whitish high-altitude blizzard / wind-sheet particles on the snow-mountain peaks and upper alpine (not a forest-foothill decoration, not a legend string)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.83,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "const blizzardPool = createParticlePool(180, 0xf2f7ff, 2.8, 0.28, 0.35, 0.75, true);",
+          "why": "not_visible"
+        },
+        {
+          "id": "alpine_fauna_spawn",
+          "label": "Placed high-altitude animals (goat/ibex class) on the peaks or upper rock",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.0,
+          "code": false,
+          "visual": false,
+          "seen": "",
+          "evidence": "not in mountains scope",
+          "why": "not_in_scope_evidence"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "forest": {
+      "score": 9.18,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "dense_pine_silhouettes",
+          "label": "Dense spruce/pine voxel trees (trunk + canopy cubes) in this band",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Pine trees are clearly visible in the conifer band.",
+          "evidence": "if (b === BIOME.CONIFER) { if (rand() < 0.11 && canPlaceTree(x, z, 2)) buildSnowConifer(x, h, z); }"
+        },
+        {
+          "id": "snow_on_canopy_cubes",
+          "label": "Snow cubes on tree canopies, not only on the ground",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Snow cubes are present on top of the tree canopies.",
+          "evidence": "pushOpaque(x, y + h + 3, z, 0xf2f7fc);"
+        },
+        {
+          "id": "snowfall_cloud_deck",
+          "label": "Cloud deck and snowfall particles above this foothill band",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Cloud deck and snowfall particles are visible above the foothill.",
+          "evidence": "const snowPool = createParticlePool(220, 0xf5faff, 0.28, 0.28, 0.28, 0.92, true);"
+        },
+        {
+          "id": "foothill_in_front_of_peaks",
+          "label": "Elevated foothill shelf in front of the snow mountains",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Elevated foothill shelf is positioned in front of snow mountains.",
+          "evidence": "const slopeFromPeaks = smoothstep(-11, -25, bz) * 4.0;"
+        },
+        {
+          "id": "forest_fauna_spawn",
+          "label": "Placed animals in this biome (deer/fox/wolf/rabbit class), not a biome-id mention",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Animal figures appear inside the forest band.",
+          "evidence": "spawnLandAnimals('deer', [BIOME.CONIFER], 4);"
+        }
+      ],
+      "lost": [
+        {
+          "id": "forest_floor_cover",
+          "label": "Under-canopy forest floor cover (ferns, berries, or low shrubs between the pines)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.83,
+          "code": false,
+          "visual": true,
+          "seen": "Under-canopy floor features ground cover between the pines.",
+          "evidence": "not in forest scope",
+          "why": "not_in_scope_evidence"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "highlands": {
+      "score": 6.68,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "elevated_open_plain",
+          "label": "Elevated open plain, higher than grove/grassland",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Elevated grassy plain area visible prominently in foreground.",
+          "evidence": "const baseH = lerp(6.0, 11.5, southSlope);"
+        },
+        {
+          "id": "exposed_stone",
+          "label": "Exposed rock/stone on the highland surface or slopes",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Exposed stone blocks scattered on the grassy highland surface.",
+          "evidence": "const rocky = (fbm(x * 0.11 + 4, z * 0.11 - 2, 3) - 0.45) * 4.0;"
+        },
+        {
+          "id": "sparse_scrub_cubes",
+          "label": "Sparse low scrub/shrub cubes (low spawn rate, not a forest)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Sparse low vegetation cubes scattered across the grassy plain.",
+          "evidence": "if (rand() > 0.45) pushOpaque(x, h + 0.72, z, 0x677859, 0.7, 0.55, 0.7);"
+        },
+        {
+          "id": "downslope_into_grove",
+          "label": "Gentle downslope / moist feeder into the flowering grove",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Gentle slope connecting down towards the pink grove.",
+          "evidence": "const southSlope = smoothstep(-3, -10, bz);"
+        }
+      ],
+      "lost": [
+        {
+          "id": "headwater_rills",
+          "label": "Headwater springs/rills, not a plains river maze",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "groveFeeder: [[24, -12], [24, -4], [25, 3], [26, 9]],",
+          "why": "not_visible"
+        },
+        {
+          "id": "mist_particles",
+          "label": "Mist particles over highland coordinates (not a legend weather string)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "} else if (i < 95) { zone = 'highlands'; x = 16 + rand() * 20; y = 12 + rand() * 3.5; z = -24 + rand() * 16;",
+          "why": "not_visible"
+        },
+        {
+          "id": "light_rain",
+          "label": "Light rain / drizzle particles over the highlands (not persistent jungle rain)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "const inHighlands = i > 205;",
+          "why": "not_visible"
+        },
+        {
+          "id": "highland_fauna_spawn",
+          "label": "Placed sparse highland animals (sheep/goat/llama/hare class)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.0,
+          "code": false,
+          "visual": false,
+          "seen": "",
+          "evidence": "not in highlands scope",
+          "why": "not_in_scope_evidence"
+        },
+        {
+          "id": "hardy_tussock_plants",
+          "label": "Hardy tussock/low hardy plants on thin soil, distinct from a forest or a lush meadow",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "else pushOpaque(x, h + 0.75, z, 0x7a8288, 0.85, 0.65, 0.85);",
+          "why": "not_visible"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "jungle": {
+      "score": 6.13,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "packed_tall_canopy",
+          "label": "Densely packed tall voxel canopy (not sparse oaks)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Densely packed green voxel trees forming a thick canopy.",
+          "evidence": "if (fbm(x * 0.18, z * 0.18, 2) > 0.34 && rand() < 0.14 && canPlaceTree(x, z, 2)) { buildJungleTree(x, h, z); }"
+        },
+        {
+          "id": "vines_or_undergrowth",
+          "label": "Vines, bushes, or layered undergrowth under the canopy",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Darker green undergrowth beneath the canopy.",
+          "evidence": "} else if (rand() < 0.08) { pushOpaque(x, h + 0.7, z, 0x2a853c, 0.75, 0.65, 0.75); }"
+        },
+        {
+          "id": "waterfall",
+          "label": "Waterfall geometry in or out of the jungle",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 1.11,
+          "code": true,
+          "visual": true,
+          "seen": "Water flowing down rocks near the jungle edge.",
+          "evidence": "waterfalls.push({ x: wx, z: 0, yTop: 8, len: 5, swamp: false, inland: true });"
+        }
+      ],
+      "lost": [
+        {
+          "id": "rocky_clearings",
+          "label": "Rocky clearings inside the jungle (not a solid unbroken tree carpet)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": false,
+          "visual": true,
+          "seen": "Grey stone blocks visible within the jungle floor.",
+          "evidence": "not in jungle scope",
+          "why": "not_in_scope_evidence"
+        },
+        {
+          "id": "inland_ponds",
+          "label": "Inland ponds/pools in the jungle",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "waterfalls.push({ x: wx, z: 0, yTop: 8, len: 5, swamp: false, inland: true });",
+          "why": "not_visible"
+        },
+        {
+          "id": "rain_shafts",
+          "label": "Persistent rain-shaft particles over jungle coordinates",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "rainPool.data.push({ inHighlands, x: inHighlands ? (14 + rand() * 24) : (-36 + rand() * 24), y: 6 + rand() * 18, z: inHighlands ? (-26 + rand() * 18) : (-12 + rand() * 26), vy: 16 + rand() * 7, });",
+          "why": "not_visible"
+        },
+        {
+          "id": "rising_mist_particles",
+          "label": "Rising mist particles after rain / over wet canopy",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "zone = 'jungle'; x = -34 + rand() * 20; y = 6 + rand() * 6; z = -10 + rand() * 22;",
+          "why": "not_visible"
+        },
+        {
+          "id": "edge_fauna_spawn",
+          "label": "Placed grazers at jungle edges (deer class)",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.56,
+          "code": true,
+          "visual": false,
+          "seen": "",
+          "evidence": "spawnLandAnimals('deer', [BIOME.JUNGLE], 3);",
+          "why": "not_visible"
+        },
+        {
+          "id": "canopy_fauna_spawn",
+          "label": "Placed canopy/tree life (bird/parrot class) in the jungle",
+          "kind": "must_present",
+          "points": 1.11,
+          "earned": 0.0,
+          "code": false,
+          "visual": false,
+          "seen": "",
+          "evidence": "not in jungle scope",
+          "why": "not_in_scope_evidence"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "swamp": {
+      "score": 7.85,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "murky_standing_water",
+          "label": "Murky standing pools (not cyan flowing river water)",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Murky green pools are visible in the swamp area.",
+          "evidence": "gridWaterH[id] = 1; gridFlags[id] |= 2 | 64; // isWater | isSwampWater"
+        },
+        {
+          "id": "mangrove_or_prop_roots",
+          "label": "Mangrove / prop-root / vine-oak voxel trees, not generic jungle canopy",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Voxel trees with brown trunks and green foliage are visible.",
+          "evidence": "function buildSwampMangrove(x, y, z) {"
+        },
+        {
+          "id": "stagnant_channels",
+          "label": "Stagnant backwater channels (not a desert river)",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Stagnant pools and channels are present.",
+          "evidence": "swampChan: [[-34, -4], [-39, -9], [-44, -11], [-49, -10]],"
+        },
+        {
+          "id": "mud_banks",
+          "label": "Mud/silt banks at the edges of swamp water",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Silt and earth banks border the swamp water.",
+          "evidence": "gridColor[id] = varyHex(0x474f2e, 0.04, x, z);"
+        }
+      ],
+      "lost": [
+        {
+          "id": "lily_pads_or_surface_cover",
+          "label": "Lily pads or equivalent surface cover on swamp water",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 0.71,
+          "code": true,
+          "visual": false,
+          "seen": "No lily pads or surface cover are seen on the pools.",
+          "evidence": "pushOpaque(x, gridWaterH[id] + 0.55, z, 0x528f32, 0.75, 0.14, 0.75);",
+          "why": "not_visible"
+        },
+        {
+          "id": "low_mist_particles",
+          "label": "Low mist/fog particles over swamp coordinates",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 0.71,
+          "code": true,
+          "visual": false,
+          "seen": "No mist or fog particles are visible over the swamp.",
+          "evidence": "zone = 'swamp'; x = -47 + rand() * 13; y = 2.0 + rand() * 2.4; z = -20 + rand() * 20;",
+          "why": "not_visible"
+        },
+        {
+          "id": "marsh_fauna_spawn",
+          "label": "Placed marsh animals (frog/fox class) in swamp cells",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 0.71,
+          "code": true,
+          "visual": false,
+          "seen": "No marsh animals are visible in the swamp cells.",
+          "evidence": "spawnLandAnimals('marsh', [BIOME.SWAMP], 5);",
+          "why": "not_visible"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "grove": {
+      "score": 7.51,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "pink_canopy_cubes",
+          "label": "Pink flowering/cherry voxel canopy cubes",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Pink voxel canopy cubes forming cherry tree crowns",
+          "evidence": "const p = pinks[Math.floor(rand() * pinks.length)];\npushOpaque(x + dx, y + h + dy, z + dz, p);"
+        },
+        {
+          "id": "pink_ground_or_petals",
+          "label": "Pink-tinted floor and/or petal particles",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Pink tinted floor with petal particle dots",
+          "evidence": "const fc = rand() > 0.4 ? 0xff9cd0 : 0xffd1eb;\npushOpaque(x, h + 0.68, z, fc, 0.38, 0.38, 0.38);"
+        },
+        {
+          "id": "moist_basin_below_highland",
+          "label": "Moist basin below the highland slope (not a desert stop)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Basin setting below the highland terrain",
+          "evidence": "const slopeN = smoothstep(3, -3, bz) * 2.5;\nconst undul = (fbm(x * 0.09, z * 0.09, 2) - 0.5) * 1.8;\nh = Math.round(clamp(3.8 + slopeN + undul, 3, 7));"
+        },
+        {
+          "id": "grove_fauna_spawn",
+          "label": "Placed grove grazers (deer/sheep class)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Small quadruped grazers near the trees",
+          "evidence": "spawnLandAnimals('deer', [BIOME.GROVE], 4);"
+        }
+      ],
+      "lost": [
+        {
+          "id": "feeder_streams",
+          "label": "Small feeder streams into the grove",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.83,
+          "code": true,
+          "visual": false,
+          "seen": "No visible feeder stream in the grove",
+          "evidence": "groveFeeder: [[24, -12], [24, -4], [25, 3], [26, 9]],",
+          "why": "not_visible"
+        },
+        {
+          "id": "pollinators",
+          "label": "Placed pollinators (bee class) among the blossoms",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 0.0,
+          "code": false,
+          "visual": false,
+          "seen": "No bees visible among blossoms",
+          "evidence": "not in grove scope",
+          "why": "not_in_scope_evidence"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "grassland": {
+      "score": 10.02,
+      "max_score": 10,
+      "passed": true,
+      "earned": [
+        {
+          "id": "flat_open_green",
+          "label": "Open flat green/olive plain geometry \u2014 not the pink grove",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Open green and olive flat plains are visible across the plateau.",
+          "evidence": "h = Math.round(clamp(3.3 + gentle, 3, 5));\ngridColor[id] = hash2(x, z) > 0.35\n? varyHex(0x6da842, 0.035, x, z)\n: varyHex(0x7cb34b, 0.035, x, z);"
+        },
+        {
+          "id": "tributary_geometry",
+          "label": "Winding river/tributary geometry through the plateau (not a comment)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "A winding river flows across the grassland plateau.",
+          "evidence": "plainsTrib: [[4, -2], [6, 5], [2, 12], [-5, 14]],"
+        },
+        {
+          "id": "scattered_oak_copses",
+          "label": "Scattered oak/woodland copses (not jungle density)",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Small scattered oak tree copses sit on the green plain.",
+          "evidence": "if (rand() < 0.012 && canPlaceTree(x, z, 4)) {\nbuildOakTree(x, h, z);"
+        },
+        {
+          "id": "yellow_white_flowers",
+          "label": "Yellow/white wildflower cubes, not pink blossoms",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Yellow and white wildflower cubes are scattered on the grass.",
+          "evidence": "} else if (rand() < 0.075) {\nconst fc = rand() > 0.45 ? 0xf7e359 : 0xf5f7f2;\npushOpaque(x, h + 0.66, z, fc, 0.34, 0.36, 0.34);"
+        },
+        {
+          "id": "tall_grass",
+          "label": "Tall grass / meadow grass cubes across the open plain",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Tall grass cubes are visible across the open plain area.",
+          "evidence": "} else if (rand() < 0.075) {\n  const fc = rand() > 0.45 ? 0xf7e359 : 0xf5f7f2;\n  pushOpaque(x, h + 0.66, z, fc, 0.34, 0.36, 0.34);"
+        },
+        {
+          "id": "grassland_fauna_spawn",
+          "label": "Placed grazers (deer/horse/sheep class) on the plain",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "Placed grazers like sheep or deer are visible on the grass.",
+          "evidence": "spawnLandAnimals('deer', [BIOME.GRASSLANDS], 7);"
+        }
+      ],
+      "lost": [],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "delta": {
+      "score": 8.2,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "depth_banded_water",
+          "label": "Shallow turquoise vs deeper offshore water bands",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Shallow turquoise water transitions into deeper blue offshore water.",
+          "evidence": "wCol = varyHex(0x54e3e8, 0.03, x, z);"
+        },
+        {
+          "id": "sand_bays",
+          "label": "Bright sand beaches / curved bays",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Bright sand beaches curve along the coastline.",
+          "evidence": "gridColor[id] = varyHex(0xf1e5b8, 0.03, x, z);"
+        },
+        {
+          "id": "palm_silhouettes",
+          "label": "Palm voxel trees on warm beaches",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Small palm trees stand on a coastal sand island.",
+          "evidence": "if (rand() < 0.025 && canPlaceTree(x, z, 4)) buildPalm(x, h, z);"
+        },
+        {
+          "id": "small_islands",
+          "label": "Small coastal islands off the main landmass",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "A small sandy island with a palm tree sits offshore.",
+          "evidence": "const reefIsland1 = Math.hypot(x + 36, z - 34) < 4.5 + nCoast * 0.25;"
+        },
+        {
+          "id": "braided_river_mouths",
+          "label": "Braided delta / multiple river mouths into the ocean",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Rivers flow through the landmass and empty into the ocean.",
+          "evidence": "deltaW: [[-12, 26], [-19, 30], [-26, 35]],"
+        },
+        {
+          "id": "fresh_salt_mix",
+          "label": "Freshwater mixing into saltwater at the river mouths",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Freshwater rivers blend seamlessly into the coastal ocean.",
+          "evidence": "if (dDeltaW < 1.55 || dDeltaC < 1.65 || dDeltaE < 1.55) {"
+        },
+        {
+          "id": "cliff_waterfalls_to_void",
+          "label": "Ocean or river water falling off island cliffs into the void",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Water cascades down the cliff side into the void.",
+          "evidence": "waterfalls.push({ x, z, yTop: wy, len: fallLen, swamp: isSwampWater });"
+        },
+        {
+          "id": "shore_fauna_spawn",
+          "label": "Placed shore life (bird/turtle class)",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.91,
+          "code": true,
+          "visual": true,
+          "seen": "Seagulls or similar shore birds are present on the beach.",
+          "evidence": "// Coastal seabirds circling over ocean & delta\nfor (let i = 0; i < 6; i++) {\n  const mesh = makeVoxelAnimal('bird');\n  const cx = -24 + rand() * 22;\n  const cz = 26 + rand() * 16;\n  scene.add(mesh);\n  animals.push({\n    type: 'bird',"
+        }
+      ],
+      "lost": [
+        {
+          "id": "rocky_headlands",
+          "label": "Rocky shoreline, headlands, or reefs",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.46,
+          "code": true,
+          "visual": false,
+          "seen": "No rocky headlands or reefs are present.",
+          "evidence": "const reefIsland1 = Math.hypot(x + 36, z - 34) < 4.5 + nCoast * 0.25;",
+          "why": "not_visible"
+        },
+        {
+          "id": "coral_or_reef_life",
+          "label": "Coral / reef structures in shallow coastal water",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.0,
+          "code": false,
+          "visual": false,
+          "seen": "No coral or reef structures are visible in the water.",
+          "evidence": "not in delta scope",
+          "why": "not_in_scope_evidence"
+        },
+        {
+          "id": "coastal_fauna_spawn",
+          "label": "Placed in-water coastal life (fish class)",
+          "kind": "must_present",
+          "points": 0.91,
+          "earned": 0.46,
+          "code": false,
+          "visual": true,
+          "seen": "Small fish are visible swimming in the coastal water.",
+          "evidence": "spawnLandAnimals('bird', [BIOME.OCEAN], 6);",
+          "why": "evidence_not_in_source"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "desert": {
+      "score": 7.14,
+      "max_score": 10,
+      "passed": false,
+      "earned": [
+        {
+          "id": "flat_arid_basin",
+          "label": "Mostly flat arid basin geometry",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Flat sandy ground surrounding the sandstone peaks.",
+          "evidence": "h = Math.round(clamp(3.2 + flatNoise + mesa, 3, 16));"
+        },
+        {
+          "id": "sandstone_peaks",
+          "label": "Sandstone desert mountains on the flats \u2014 not the volcano",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Stacked orange-brown sandstone rock formations.",
+          "evidence": "const dm1 = Math.max(0, 1 - Math.hypot((x - 12) * 0.9, (z - 31) * 1.0) / 6.8) * 11.5;\nconst dm2 = Math.max(0, 1 - Math.hypot((x - 22) * 0.95, (z - 33) * 1.0) / 7.5) * 13.0;\nconst dm3 = Math.max(0, 1 - Math.hypot((x - 19) * 1.1, (z - 25) * 1.1) / 5.2) * 8.0;"
+        },
+        {
+          "id": "cacti_on_flats",
+          "label": "Cactus voxel plants spread across the desert flats",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Green cactus blocks scattered on the desert floor.",
+          "evidence": "if (rand() < 0.032 && canPlaceTree(x, z, 3)) buildCactus(x, h, z);"
+        },
+        {
+          "id": "sandstorm_particles",
+          "label": "Sandstorm/dust particles over desert coordinates (not a legend string)",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Small dust particles blowing around the sandstone peaks.",
+          "evidence": "const sandPool = createParticlePool(150, 0xdcb46e, 2.6, 0.32, 0.4, 0.62, false);"
+        },
+        {
+          "id": "arid_fauna_spawn",
+          "label": "Placed arid animals (fox/rabbit class) in desert cells",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 1.43,
+          "code": true,
+          "visual": true,
+          "seen": "Small fox-like animals on the sand and rocks.",
+          "evidence": "spawnLandAnimals('fox', [BIOME.DESERT], 6);"
+        }
+      ],
+      "lost": [
+        {
+          "id": "fading_washes",
+          "label": "Dry washes that fade out (no perennial through-river)",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 0.71,
+          "code": true,
+          "visual": false,
+          "seen": "No fading washes visible.",
+          "evidence": "if (dWash1 < 1.25 || dWash2 < 1.2) {\ngridH[id] = Math.max(2, gridH[id] - 1);\ngridFlags[id] |= 16; // isDryWash",
+          "why": "not_visible"
+        },
+        {
+          "id": "dead_bush",
+          "label": "Dead bush / dry scrub cubes on the desert flats besides cactus",
+          "kind": "must_present",
+          "points": 1.43,
+          "earned": 0.71,
+          "code": true,
+          "visual": false,
+          "seen": "No dead bushes visible.",
+          "evidence": "else if (rand() < 0.018) pushOpaque(x, h + 0.68, z, 0x9e8c52, 0.5, 0.45, 0.5);",
+          "why": "not_visible"
+        },
+        {
+          "id": "swamp_or_palms",
+          "label": "Mangroves, lily pads, or beach palms as the desert core",
+          "kind": "must_not_present",
+          "points": 1.43,
+          "why": "forbidden_present",
+          "code": false,
+          "visual": true,
+          "seen": "Small beach palm trees present near the shore.",
+          "evidence": "not in desert scope"
+        }
+      ],
+      "shows_biome": true,
+      "biome_visible": true
+    },
+    "volcano": {
+      "score": 10.02,
+      "max_score": 10,
+      "passed": true,
+      "earned": [
+        {
+          "id": "tall_cone",
+          "label": "Tall stratovolcano cone geometry \u2014 not a flat puddle",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "tall black stratovolcano cone structure in the foreground",
+          "evidence": "let vh = 3 + Math.pow(cone, 1.35) * 24 + (fbm(x * 0.16, z * 0.16, 2) - 0.5) * 2.5;"
+        },
+        {
+          "id": "glowing_crater",
+          "label": "Glowing crater at the summit",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "bright orange glowing crater at the summit",
+          "evidence": "pushEmissive(x, h, z, gridColor[id]);"
+        },
+        {
+          "id": "lava_flows_on_volcanic_ground",
+          "label": "Lava tributaries/pools on volcanic ground only",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "orange lava streams running down the black volcanic slopes",
+          "evidence": "if (dLava1 < 1.15 || dLava2 < 1.1 || dLava3 < 1.0 || dPool1 < 2.7 || dPool2 < 2.1) {"
+        },
+        {
+          "id": "basalt_or_ash_surface",
+          "label": "Black basalt / ash surface blocks",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "dark grey and black voxel blocks forming the surface",
+          "evidence": "gridColor[id] = distVolcano < 9.5 ? varyHex(0x262429, 0.04, x, z) : varyHex(0x3a363c, 0.04, x, z);"
+        },
+        {
+          "id": "ash_or_eruption_particles",
+          "label": "Ash plumes and/or periodic eruption particles",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "smoke or ash particles rising from the summit",
+          "evidence": "const ashPool = createParticlePool(90, 0x3b383d, 1.15, 1.15, 1.15, 0.72, false);"
+        },
+        {
+          "id": "obsidian_quench",
+          "label": "Water + lava contact becomes obsidian",
+          "kind": "must_present",
+          "points": 1.67,
+          "earned": 1.67,
+          "code": true,
+          "visual": true,
+          "seen": "purple obsidian blocks visible near the base of the volcano",
+          "evidence": "gridFlags[id] |= 8; // isObsidian"
+        }
+      ],
+      "lost": [],
+      "shows_biome": true,
+      "biome_visible": true
+    }
+  }
+}

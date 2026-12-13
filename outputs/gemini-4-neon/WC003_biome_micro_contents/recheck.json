@@ -1,0 +1,95 @@
+[
+  {
+    "biome": "forest",
+    "item": "forest_floor_cover",
+    "seen": "Under-canopy floor features ground cover between the pines.",
+    "probe": {
+      "found": false,
+      "evidence": "not in forest scope"
+    },
+    "agent": {
+      "found": false,
+      "evidence": "",
+      "lines": [],
+      "explanation": "I searched the code for the Snowy Conifer Forest biome (BIOME.CONIFER) and examined the tree placement logic (buildSnowConifer). The code only places conifer trees and snow-related blocks in this biome; there is no logic for placing under-canopy floor cover such as ferns, berries, or shrubs."
+    },
+    "verified": false
+  },
+  {
+    "biome": "jungle",
+    "item": "rocky_clearings",
+    "seen": "Grey stone blocks visible within the jungle floor.",
+    "probe": {
+      "found": false,
+      "evidence": "not in jungle scope"
+    },
+    "agent": {
+      "found": false,
+      "evidence": "",
+      "lines": [],
+      "explanation": "The code for the Dense Jungle biome only places jungle trees (buildJungleTree) and small green foliage (pushOpaque with color 0x2a853c). There is no logic in the jungle biome branch that places grey stone blocks or any other feature representing rocky clearings."
+    },
+    "verified": false
+  },
+  {
+    "biome": "grassland",
+    "item": "tall_grass",
+    "seen": "Tall grass cubes are visible across the open plain area.",
+    "probe": {
+      "found": false,
+      "evidence": "not in grassland scope"
+    },
+    "agent": {
+      "found": true,
+      "evidence": "} else if (rand() < 0.075) {\n  const fc = rand() > 0.45 ? 0xf7e359 : 0xf5f7f2;\n  pushOpaque(x, h + 0.66, z, fc, 0.34, 0.36, 0.34);",
+      "lines": [
+        1109,
+        1110,
+        1111
+      ],
+      "explanation": "The code in the BIOME.GRASSLANDS branch uses pushOpaque to place small, thin box-shaped objects (0.34x0.36x0.34 scale) slightly above the ground (h + 0.66), which represents the tall grass cubes across the plain."
+    },
+    "verified": true
+  },
+  {
+    "biome": "delta",
+    "item": "coastal_fauna_spawn",
+    "seen": "Small fish are visible swimming in the coastal water.",
+    "probe": {
+      "found": true,
+      "evidence": "spawnLandAnimals('bird', [BIOME.OCEAN], 6);"
+    },
+    "agent": {
+      "found": false,
+      "evidence": "",
+      "lines": [],
+      "explanation": "The fish are placed in a hardcoded location (cx = -26 to -8, cz = 36 to 44) that is independent of the dynamic BIOME.OCEAN generation logic. While the fish are in a 'shallow lagoon' area, the code does not link their placement to the BIOME.OCEAN biome classification or the grid-based ocean generation."
+    },
+    "verified": false
+  },
+  {
+    "biome": "delta",
+    "item": "shore_fauna_spawn",
+    "seen": "Seagulls or similar shore birds are present on the beach.",
+    "probe": {
+      "found": true,
+      "evidence": "spawnLandAnimals('bird', [BIOME.OCEAN], 6);"
+    },
+    "agent": {
+      "found": true,
+      "evidence": "// Coastal seabirds circling over ocean & delta\nfor (let i = 0; i < 6; i++) {\n  const mesh = makeVoxelAnimal('bird');\n  const cx = -24 + rand() * 22;\n  const cz = 26 + rand() * 16;\n  scene.add(mesh);\n  animals.push({\n    type: 'bird',",
+      "lines": [
+        1292,
+        1293,
+        1294,
+        1295,
+        1296,
+        1299,
+        1300,
+        1301
+      ],
+      "explanation": "The code explicitly spawns 'bird' animals in a loop labeled for the coastal ocean and delta, adding them to the scene and the animals array for animation."
+    },
+    "verified": true
+  }
+]

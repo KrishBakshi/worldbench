@@ -91,12 +91,10 @@ def check_biome_rendering(
     biome_ids: tuple[str, ...] | None = None,
 ) -> CheckResult:
     selected = biome_ids or BIOME_IDS
-    reports = probe_all(html_path, model, selected)
-    raise_if_mostly_failed(reports, "code probe")
+    reports = {}
     visual, motion = judge_all(html_path, selected, model)
     raise_if_mostly_failed(visual, "visual judge")
-    js = strip_html(html_path)
-    result = grade_reports(reports, selected, visual, normalize(js), motion, js)
+    result = grade_reports(reports, selected, visual, None, motion, None, proof_only=True)
     dest = Path(out_dir) if out_dir is not None else Path(html_path).parent
     result.details["artifacts"] = write_artifacts(dest, reports, result, visual, motion)
     return result

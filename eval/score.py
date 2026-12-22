@@ -13,6 +13,7 @@ checks that are genuinely all-or-nothing (e.g. checks/structural.py).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass
@@ -62,7 +63,7 @@ def score_report(results: dict[str, object]) -> dict:
 # sheet over the void (ocean_void, >= 2 orbit views agree).
 # Only the frames decide this. The source judge's water_bed / water_physics
 # used to gate too, and the two disagreed both ways (fable: source said no
-# seabed, frames showed none over the void; kimi-k-3: the reverse). What
+# seabed, frames showed none over the void; Model-Z: the reverse). What
 # renders is the thing being graded, so the source judge keeps its own points
 # and no longer drives the penalty.
 # WC003 is no longer gated here: it judges the seabed itself from the frames
@@ -133,15 +134,63 @@ def apply_island_gate(records: dict[str, dict]) -> bool:
     return gated
 
 
+def load_rubric() -> dict:
+    """eval/rubric.yaml: published weights and the ladder total. No built-in default."""
+    import yaml
+
+    path = Path(__file__).resolve().parent / "rubric.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    weights = data.get("weights") or {}
+    if not weights or not all(isinstance(v, (int, float)) and v > 0 for v in weights.values()):
+        raise RuntimeError(f"{path.name} is missing positive weights")
+    return data
+
+
+def _test_raw(records: dict[str, dict]) -> dict[str, tuple[float, float]]:
+    raw: dict[str, list[float]] = {}
+    for key, rec in records.items():
+        if not isinstance(rec, dict):
+            continue
+        test = key.split("::", 1)[0]
+        score, max_score = raw.get(test, [0.0, 0.0])
+        raw[test] = [score + float(rec.get("score") or 0), max_score + float(rec.get("max_score") or 0)]
+    return {k: (v[0], v[1]) for k, v in raw.items()}
+
+
 def score_records(records: dict[str, dict]) -> dict:
-    """Sum already-scored harness records (dicts with score/max_score/passed)."""
+    """Sum already-scored harness records, then scale each test into rubric.yaml weights."""
     gated = apply_island_gate(records)
-    total_score = sum(float(r.get("score") or 0) for r in records.values())
-    total_max = sum(float(r.get("max_score") or 0) for r in records.values())
-    out = {
-        "total_score": total_score,
+    raw_score = sum(float(r.get("score") or 0) for r in records.values())
+    raw_max = sum(float(r.get("max_score") or 0) for r in records.values())
+    rubric = load_rubric()
+    weights = {k: float(v) for k, v in rubric["weights"].items()}
+    weighted = {}
+    total_score = 0.0
+    total_max = 0.0
+    for test, (score, max_score) in _test_raw(records).items():
+        weight = weights.get(test)
+        if weight is None:
+            # A partial run still reports the tests it has, scaled when a weight exists.
+            weighted[test] = {"score": score, "max_score": max_score, "raw_score": score, "raw_max": max_score}
+            total_score += score
+            total_max += max_score
+            continue
+        scaled = (score / max_score * weight) if max_score else 0.0
+        weighted[test] = {
+            "score": round(scaled, 2),
+            "max_score": weight,
+            "raw_score": round(score, 2),
+            "raw_max": max_score,
+        }
+        total_score += scaled
+        total_max += weight
+    return {
+        "total_score": round(total_score, 2),
         "total_max_score": total_max,
+        "raw_score": round(raw_score, 2),
+        "raw_max_score": raw_max,
         "pct": total_score / total_max if total_max else 0.0,
         "island_gate": gated,
+        "rubric_version": rubric.get("version"),
+        "weighted_tests": weighted,
     }
-    return out

@@ -12,7 +12,7 @@ No evidence, quotes, probe transcripts or judge text leave this repo. Read-only
 on outputs/, no model calls, deterministic.
 
 Usage:
-    uv run python scripts/export_to_web.py claude-fable-5-1
+    uv run python scripts/export_to_web.py Model-B
     uv run python scripts/export_to_web.py --all
     uv run python scripts/export_to_web.py --all --web-root /path/to/worldbench-web
 """
@@ -156,7 +156,7 @@ def write_json(path: Path, data: dict) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Export compact results into worldbench-web")
-    parser.add_argument("slugs", nargs="*", help="model folders under outputs/ (e.g. claude-fable-5-1)")
+    parser.add_argument("slugs", nargs="*", help="model folders under outputs/ (e.g. Model-B)")
     parser.add_argument("--all", action="store_true", help="export every graded model")
     parser.add_argument("--web-root", type=Path, default=DEFAULT_WEB_ROOT,
                         help="path to worldbench-web (default: sibling of this repo)")

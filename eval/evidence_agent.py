@@ -61,6 +61,7 @@ from eval.capture.llm import (  # noqa: E402
     invoke_structured,
     judge_model_name,
     log_usage,
+    provider_name,
     setting,
 )
 from eval.evidence import in_source, normalize, strip_to_js  # noqa: E402
@@ -275,6 +276,24 @@ def hunt(
     )
     budget = _Budget(MAX_TOOL_CALLS)
     verdict = None
+    if provider_name() != "google":
+        from eval.cli_judge import invoke as cli_invoke
+
+        source_text = html_path.read_text(encoding="utf-8", errors="ignore")
+        prompt = (
+            SYSTEM_PROMPT.replace("{max_tool_calls}", str(MAX_TOOL_CALLS))
+            + "\n\n"
+            + task
+            + "\n\nSearch world.html yourself. found=true only if the file builds this feature in this biome."
+        )
+        verdict = cli_invoke(EvidenceVerdict, prompt, None, provider_name(), source_text=source_text)
+        verified = bool(
+            verdict.found and verdict.evidence.strip() and in_source(verdict.evidence, normalize(strip_to_js(html_path)))
+        )
+        if hashlib.sha256(html_path.read_bytes()).hexdigest() != before:
+            raise RuntimeError(f"{html_path} changed during an evidence hunt — the read-only boundary failed")
+        log(f"      {label}  -> found={verdict.found} verified={verified}  [grok read]")
+        return verdict, verified
     with ReadOnlySource(html_path.read_text(encoding="utf-8", errors="ignore")) as source:
         agent = create_agent(
             model=chat(model, temperature=0.0),

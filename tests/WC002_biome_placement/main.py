@@ -1,7 +1,7 @@
 """strip → classify → coverage → extract → grade.
 
 Coverage + placement in one test (the old keyword-coverage test is folded in here). Per
-biome: 1 point if covered (coverage.py), 1 more if its placement rules pass.
+biome: 2 points only when it is covered and every placement rule passes.
 An uncovered biome scores 0/2 and is drawn grey "not covered".
 
 Writes classified.json, coverage.json, graph.json (website), graph.svg
@@ -43,19 +43,17 @@ def write_artifacts(html_path: str, out_dir: Path, classified: ClassifiedBiomeJS
 
 
 def check_biome_placement(html_path: str, out_dir: Path | None = None, model: str | None = None) -> CheckResult:
-    log("      classify  (llm)")
-    classified = classify_biome_js(html_path, model)
-    manifest = ensure_capture(html_path, model)
-    confirmed = {bid for bid in RULES if confirmed_biome_view(manifest, bid)}
-    js = strip_html(html_path)
-    coverage = biome_coverage(classified, js, RULES, confirmed)
-    log(f"      coverage  {sum(c['covered'] for c in coverage.values())}/{len(RULES)} covered")
-    log("      extract   (llm, whole source)")
-    graph = extract_graph(js, model)
+    log("      proof     placement from rendered frames")
+    from proof import placement_from_frames
+
+    graph, covered = placement_from_frames(html_path, model)
+    coverage = {bid: {"covered": covered.get(bid, False), "by": ["frame"]} for bid in RULES}
+    log(f"      coverage  {sum(covered.values())}/{len(RULES)} confirmed frames")
     log("      grade")
-    result = grade_graph(graph, {bid: c["covered"] for bid, c in coverage.items()})
+    result = grade_graph(graph, covered)
     result.details["coverage"] = coverage
     dest = Path(out_dir) if out_dir is not None else Path(html_path).parent
+    classified = ClassifiedBiomeJS(biomes={})
     result.details["artifacts"] = write_artifacts(html_path, dest, classified, coverage, graph, result)
     return result
 

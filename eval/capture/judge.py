@@ -8,7 +8,7 @@ Which frame shows which biome is decided before this, blind, by the capture
 (run.identify_biome_frames): only a confirmed biome frame is passed in, and
 callers overwrite `shows_biome` with that blind result. Asked directly
 ("does this show the swamp?") the judge said yes on all 30 frames across
-three models, including kimi-k-3's volcano saved as the swamp.
+three models, including Model-Z's volcano saved as the swamp.
 
 With `motion_items` + `bursts`, the same call also judges motion from the
 burst frames (WC004), instead of a second call per biome.
@@ -22,26 +22,51 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from eval.capture.llm import invoke_structured
+from eval.implied import prompt_block
 
 PROMPT = """You are judging frames of a Minecraft-like voxel floating island.
 Biome under test: {label}.
 
 Images: {image_list}
 
-1. shows_biome: does the biome frame (the one named biome_*) clearly show {label}?
-   If there is no biome frame, judge whether {label} is visible in the overview.
+The generation brief was open-ended. It did not list every detail a finished
+place needs. Score what a careful builder should have reasoned out, including
+micro-structure the brief never named. A token instance is not enough. A sparse
+scatter on a flat color field is not a finished biome. Do not infer a feature
+from the biome name. Empty `seen` text is not evidence.
+
+1. shows_biome: does the biome frame (the one named biome_*) clearly show {label}
+   as its own region? If there is no biome frame, judge whether {label} is visible
+   in the overview.
 2. biome_visible: is {label} visible anywhere in any image?
-3. For every ITEM, visible = true only if you can SEE it in the images in or at
-   {label}. Describe what you see in <= 15 words. Do not infer from the biome name:
-   a snowy biome does not imply visible snowfall.
-4. For every LEAK (things that must NOT be in {label}), visible = true if you see it
+3. biome_separated: true only if {label} occupies most of the biome frame and
+   keeps its own ground, relief and edge. false if a neighboring biome fills a
+   large part of that frame, if desert sand runs straight into ocean, grove,
+   jungle or grassland with no arid buffer, or if biomes collapse into one
+   mixed carpet. A biome that is merely visible somewhere in the image is not
+   separated. If sand runs to the waterline with no beach or arid buffer, or a
+   pink grove sits directly on the desert edge, biome_separated is false.
+4. biome_land_share: fraction 0..1 of land pixels that belong to {label}.
+5. foreign_land_share: fraction 0..1 of land pixels that belong to other biomes
+   or open ocean. Neighbors at the rim are allowed; a mixed island shot is not.
+6. For every ITEM, visible = true only if a careful observer would name that
+   feature without being told the biome, and the feature is developed enough
+   for the item's wording. One cactus is not cacti spread across the flats.
+   A few white cubes on a gray mound are not summit snow over rock slopes.
+   Extra frames named biome_*_yaw_* / biome_*_high / biome_*_low are other
+   camera angles of the same biome: use them. Discard an angle that shows only
+   underside, cliff or void. Describe what you see in <= 15 words.
+7. For every LEAK (things that must NOT be in {label}), visible = true if you see it
    there.
+8. For every IMPLIED detail, visible = true only if the frames show it.
 {extra}{motion}
 ITEMS:
 {items}
 
 LEAKS:
-{leaks}"""
+{leaks}
+
+{implied}"""
 
 MOTION_SECTION = """
 MOTION: burst frames (near_*, far_*) are {gap}s apart with the camera still; *_motion
@@ -72,8 +97,12 @@ class MotionSighting(BaseModel):
 class VisualReport(BaseModel):
     shows_biome: bool
     biome_visible: bool
+    biome_separated: bool = False
+    biome_land_share: float = 0.0
+    foreign_land_share: float = 1.0
     items: list[Sighting]
     leaks: list[Sighting] = Field(default_factory=list)
+    implied: list[Sighting] = Field(default_factory=list)
     extra: dict[str, bool] = Field(default_factory=dict)
     motion: list[MotionSighting] = Field(default_factory=list)
 
@@ -96,6 +125,7 @@ def judge_biome(
     motion_items: list[dict] | None = None,
     bursts: dict[str, Path] | None = None,
     burst_gap: float | str = "?",
+    biome_id: str | None = None,
 ) -> VisualReport:
     """images: {name: png}. extra_questions: {key: yes/no question} -> report.extra[key].
     motion_items + bursts: also judge motion from the burst frames -> report.motion."""
@@ -122,18 +152,31 @@ def judge_biome(
         leaks=_lines(leaks),
         extra=extra,
         motion=motion,
+        implied=prompt_block(biome_id or ""),
     )
     return invoke_structured(VisualReport, prompt, list(all_images.values()), model)
 
 
 def biome_images(html_path: str | Path, manifest: dict, biome_id: str, *extra_views: str) -> dict[str, Path]:
-    """The biome frame (only if the blind check confirmed it), the overview, and extra views."""
+    """The biome frame (only if the blind check confirmed it), its extra camera
+    angles, the overview, and any caller-named extra views."""
     from eval.capture.run import confirmed_biome_view
 
     cap_dir = Path(html_path).parent / "capture"
     views = manifest.get("views", {})
     names = [n for n in (confirmed_biome_view(manifest, biome_id), "overview", *extra_views) if n]
-    return {n: cap_dir / views[n]["path"] for n in names if n in views}
+    if confirmed_biome_view(manifest, biome_id):
+        for view_id, meta in views.items():
+            if meta.get("kind") == "biome_angle" and meta.get("biome") == biome_id:
+                names.append(view_id)
+    # Preserve order, drop duplicates.
+    seen: set[str] = set()
+    ordered = []
+    for n in names:
+        if n not in seen:
+            seen.add(n)
+            ordered.append(n)
+    return {n: cap_dir / views[n]["path"] for n in ordered if n in views}
 
 
 def burst_images(html_path: str | Path, manifest: dict, biome_id: str) -> tuple[dict[str, Path], float | str]:

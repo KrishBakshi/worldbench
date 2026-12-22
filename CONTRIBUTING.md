@@ -56,7 +56,7 @@ the body:
 - `fix:` a bug fix
 - Anything else uses the same form, e.g. `remove:`
 
-Examples: `add: glm-5-3 scored outputs (160.98/280)`,
+Examples: `add: Model-Q scored outputs (160.98/280)`,
 `fix: capture reused a manifest with failed episodes`.
 
 ## License

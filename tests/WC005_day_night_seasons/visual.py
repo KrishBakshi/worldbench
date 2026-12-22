@@ -5,7 +5,7 @@ through the preview patch (eval/capture/preview.py): four time-of-day probes
 (tod 0 / .25 / .5 / .75) and, when the world has seasons, four season frames
 at day. The brightest probe is "day", the darkest is "night".
 
-"Does X change?" is measured from pixels, not asked. On kimi-k-3 the VLM
+"Does X change?" is measured from pixels, not asked. On Model-Z the VLM
 said lighting was "identical across time frames" while mean brightness was
 11.9 / 35.0 / 11.6 / 11.5, and said the seasons left the world unchanged
 while autumn's land pixels were far warmer than spring's. A small model
@@ -14,7 +14,7 @@ comparing 8 frames in one call is not a reliable differ; a pixel diff is.
   light_follows_sun   some time frame differs from day by >= LIGHT_CHANGE_DIFF
   dusk_dawn_tint      a twilight frame's land chromaticity shifts >= DUSK_CHROMA_SHIFT
   season_world_tint   a season frame's land chromaticity shifts >= SEASON_CHROMA_SHIFT
-Thresholds are calibrated on one world (kimi-k-3) so far; re-check them on
+Thresholds are calibrated on one world (Model-Z) so far; re-check them on
 more worlds before trusting small margins.
 Object questions (fog, stars, a visibly changing season) go to one VLM call,
 which is what vision models are good at. The sun and moon are code-only (the
@@ -45,12 +45,14 @@ from harness.status import log  # noqa: E402
 
 QUESTIONS = {
     "sky_or_fog_day_cycle": "Does fog or haze over the island change color or density between times of day? (The background void itself should stay black.)",
-    "season_cycle": "Across the season frames, does the season visibly change (season HUD text or the world itself)?",
+    "season_cycle": "Across the season frames, does the island itself change with the season? HUD text alone does not count.",
 }
 MEASURED = ("night_dimming", "light_follows_sun", "dusk_dawn_tint", "season_world_tint")
 LIGHT_CHANGE_DIFF = 8.0       # mean |day - frame| per channel, 0-255
 DUSK_CHROMA_SHIFT = 0.03      # change in r or b share of land pixels
 SEASON_CHROMA_SHIFT = 0.015
+SEASON_LAND_CHANGE = 16          # per-pixel RGB move that counts as a land change
+SEASON_LAND_FRACTION = 0.15      # share of day-land pixels that must change
 _HUD_CROP = (0.2, 0.0, 1.0, 1.0)  # drop the left fifth, where legends usually sit
 LEAK_QUESTION = "Are stars, a starfield, or a sky/atmosphere dome visible in any frame, especially the darkest?"
 SEASON_ITEMS = ("season_cycle",)
@@ -84,6 +86,23 @@ def chroma(path: Path) -> tuple[float, float]:
     return sum(c[0] for c in px) / total, sum(c[2] for c in px) / total
 
 
+def _land_change_fraction(a: Path, b: Path) -> float:
+    from PIL import ImageChops
+
+    left = _land(a).resize((256, 200))
+    right = _land(b).resize((256, 200))
+    diff = ImageChops.difference(left, right)
+    land = 0
+    changed = 0
+    for src, delta in zip(left.get_flattened_data(), diff.get_flattened_data()):
+        if sum(src) <= 30:
+            continue
+        land += 1
+        if max(delta) >= SEASON_LAND_CHANGE:
+            changed += 1
+    return (changed / land) if land else 0.0
+
+
 def frame_diff(a: Path, b: Path) -> float:
     from PIL import ImageChops, ImageStat
 
@@ -115,7 +134,16 @@ def measure(times: dict[str, Path], seasons: dict[str, Path], time: dict) -> tup
         first = next(iter(cs.values()))
         shifts = {k: round(_shift(first, c), 4) for k, c in cs.items()}
         numbers["season_chroma_shift"] = shifts
-        out["season_world_tint"] = any(s >= SEASON_CHROMA_SHIFT for s in shifts.values())
+        names = list(seasons)
+        changed = {}
+        for i, a in enumerate(names):
+            for b in names[i + 1 :]:
+                changed[f"{a}->{b}"] = round(_land_change_fraction(seasons[a], seasons[b]), 4)
+        numbers["season_land_change"] = changed
+        # A global tint wash is not a season. Vegetation, ground or weather on
+        # the land itself has to change, even though the brief did not list
+        # every phenology detail.
+        out["season_world_tint"] = any(v >= SEASON_LAND_FRACTION for v in changed.values())
     return out, numbers
 
 

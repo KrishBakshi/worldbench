@@ -10,7 +10,7 @@ A biome is covered when either source shows it:
     is really in the source (eval/evidence.py), or
   - frames: the capture's blind check identified that biome's frame as that
     biome without being told which it was meant to be.
-One LLM call alone used to decide this and missed opus-5's ocean (10 mentions
+One LLM call alone used to decide this and missed Model-D's ocean (10 mentions
 in the source, framed and judged in WC003). A keyword alone, or a quote the
 judge invented, is still not coverage.
 """

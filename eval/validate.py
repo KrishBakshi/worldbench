@@ -163,6 +163,10 @@ def _validate(output_dir: Path, model: str, selected: list[dict]) -> dict:
                 status = "pass" if record.get("passed") else "fail"
                 info["detail"] = f"{record.get('score', 0)}/{record.get('max_score', 0)}  {status}"
             result["checks"][key] = record
+            # Checkpoint after every check so a later hang does not lose
+            # scores that already finished.
+            result.update(score_records(result["checks"]))
+            _write(output_dir, result)
 
     present = []
     for test in discover_tests():

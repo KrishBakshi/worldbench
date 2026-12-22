@@ -27,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 load_dotenv(REPO_ROOT / ".env")
 
+from eval.anon import public_name, resolve  # noqa: E402
 from eval.ingest import ingest  # noqa: E402
 from eval.loader import resolve_test  # noqa: E402
 from eval.validate import validate  # noqa: E402
@@ -56,6 +57,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     model, legacy_test = parse_name(args.name)
+    model = public_name(resolve(model))
     test_names: list[str] = []
     if legacy_test:
         test_names.append(legacy_test)

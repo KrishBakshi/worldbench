@@ -25,7 +25,7 @@ flowchart TD
 
 1. The code probe works as before: one LLM call against `prompts/templates.json`, graded for look and motion plus cycle-specific rejects (HUD-only season text, starfields, atmosphere domes). Quotes must really appear in the source.
 2. The shared capture patches the world's own clock so time can be pinned from the URL, then renders four time-of-day frames. The brightest is taken as day and the darkest as night. If the world has seasons, it also renders four season frames at day.
-3. "Does X change?" is measured from pixels, not asked. On kimi-k-3 the VLM called the lighting "identical" across frames whose brightness was 11.9 / 35.0 / 11.6 / 11.5.
+3. "Does X change?" is measured from pixels, not asked. On Model-Z the VLM called the lighting "identical" across frames whose brightness was 11.9 / 35.0 / 11.6 / 11.5.
    - `night_dimming`: the night frame is darker than day.
    - `light_follows_sun`: some time frame differs visibly from day.
    - `dusk_dawn_tint`: a twilight frame's colour shifts.

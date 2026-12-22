@@ -13,7 +13,7 @@ One call per view lists the entities, then hunts four defects:
                      under or around it (a sea with no seabed).
 
 Weather, particles, clouds, mist, the sun and UI are excluded by the prompt:
-on opus-5 most of the 10 flagged views were clouds called non_voxel and
+on Model-D most of the 10 flagged views were clouds called non_voxel and
 falling particles called floating_blocks, penalising a richer atmosphere.
 
 Findings only subtract: vision is poor at confirming a positive, but a cited
@@ -26,7 +26,7 @@ MAX_SCORE x clean_views / judged_views, counting only the per-view defects
 whose legend could not be clicked had fewer chances to lose points.
 
 `water_void` is a property of the world, not of a frame: one ocean sheet
-over the void shows up in almost every view (6 of 15 on kimi-k-3), and
+over the void shows up in almost every view (6 of 15 on Model-Z), and
 counting it per view cost that one defect two thirds of the test. It is
 reported once, as "ocean_void" in `missing`, when at least OCEAN_VOID_VIEWS
 orbit views agree. WC003 charges the delta biome for it; the island gate in
@@ -236,15 +236,18 @@ def _score(per_view: dict[str, dict], manifest: dict, dest: Path) -> CheckResult
     view_defects = {k: [d for d in v["defects"] if d in PER_VIEW_DEFECTS] for k, v in judged.items()}
     buggy = sorted(k for k, d in view_defects.items() if d)
     score = round(MAX_SCORE * (len(judged) - len(buggy)) / len(judged), 2) if judged else 0.0
-    void_views = sorted(k for k, v in judged.items() if k.startswith(("overview", "direction")) and "water_void" in v["defects"])
+    void_views = sorted(k for k, v in judged.items() if "water_void" in (v.get("defects") or []))
     ocean_void = len(void_views) >= OCEAN_VOID_VIEWS
+    if ocean_void:
+        score = round(max(0.0, score - 4.0), 2)
     missing = buggy + (["ocean_void"] if ocean_void else [])
-    passed = not buggy
-    reason = (
-        f"Scored {score}/{MAX_SCORE}: no visual defects across {len(judged)} views"
-        if passed
-        else f"Scored {score}/{MAX_SCORE}: defects in {', '.join(f'{k} ({'/'.join(view_defects[k])})' for k in buggy)}"
-    )
+    passed = not buggy and not ocean_void
+    if passed:
+        reason = f"Scored {score}/{MAX_SCORE}: no visual defects across {len(judged)} views"
+    elif buggy:
+        reason = f"Scored {score}/{MAX_SCORE}: defects in {', '.join(f'{k} ({'/'.join(view_defects[k])})' for k in buggy)}"
+    else:
+        reason = f"Scored {score}/{MAX_SCORE}"
     if ocean_void:
         reason += f"; ocean spreads over the void ({', '.join(void_views)})"
     report_path = dest / "visual_bughunt_report.json"
@@ -265,7 +268,7 @@ def _score(per_view: dict[str, dict], manifest: dict, dest: Path) -> CheckResult
 if __name__ == "__main__":
     from harness.status import log
 
-    html_path = sys.argv[1] if len(sys.argv) > 1 else "outputs/opus-5/world.html"
+    html_path = sys.argv[1] if len(sys.argv) > 1 else "outputs/model-d/world.html"
     out_dir = Path(sys.argv[2]) / f"{Path(html_path).parent.name}__WC001_voxel_world" if len(sys.argv) > 2 else None
     log(f"WC001  visual  {html_path}")
     result = check_visual_bughunt(html_path, out_dir)

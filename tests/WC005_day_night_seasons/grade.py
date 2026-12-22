@@ -258,7 +258,7 @@ def _reject_reason(evidence: str, *, allow_config: bool = False) -> str | None:
     # legend/HUD rows). Checks on *how* code is written (config_table,
     # no_constructor, dart_throw) were removed: they were keyed to helper
     # names like addBlock/pb/terra.add and rejected data-driven worlds
-    # wholesale (opus-5: 45 of its WC004 losses were no_constructor on
+    # wholesale (Model-D: 45 of its WC004 losses were no_constructor on
     # entries like `{t:'deer',n:9,...}` consumed by a generic builder).
     # Whether something is really built is what the frames judge; the quote
     # must still be in the source (eval/evidence.py).
@@ -433,7 +433,10 @@ def _item_row(item: dict, kind: str, hit: bool, points: float, why: str, meta: d
 def _grade_one(
     templates: dict, report, visual: dict | None = None, source_normalized: str | None = None, js: str | None = None
 ) -> dict:
-    if not isinstance(report, CycleReport):
+    proof_only = isinstance(report, dict) and report.get("proof_only")
+    if proof_only:
+        report = CycleReport(entities={}, must_not_present={})
+    elif not isinstance(report, CycleReport):
         err = report.get("error", "no report") if isinstance(report, dict) else "no report"
         return {
             "score": 0.0,
@@ -459,7 +462,9 @@ def _grade_one(
         code_ok, why, meta = _grade_entity(entity, judgement, used_hashes, source_normalized, js)
         visual_ok = seen_items.get(entity["id"]) if use_visual else None
         points = round(unit * float(entity.get("weight", 1)), 2)
-        if visual_ok is None:
+        if proof_only:
+            credit = 0.0 if visual_ok is None else float(visual_ok)
+        elif visual_ok is None:
             credit = float(code_ok)
         else:
             credit = CODE_SHARE * code_ok + VISUAL_SHARE * visual_ok
@@ -474,7 +479,7 @@ def _grade_one(
         judgement = report.must_not_present.get(item["id"])
         code_leak, why = _grade_leak(item, judgement, source_normalized)
         visual_leak = bool(use_visual and visual.get("leak"))
-        if code_leak or visual_leak:
+        if (visual_leak if proof_only else (code_leak or visual_leak)):
             points = round(unit * float(item.get("weight", 1)), 2)
             score -= points
             lost.append({

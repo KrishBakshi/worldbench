@@ -2,6 +2,10 @@
 # may be driven. Read by eval/capture/llm.py (and the navigator). Nothing here
 # is duplicated in code: change a value here, not there.
 # Point JUDGE_CONFIG at another file to swap the whole setup for a run.
+# provider: google uses the hosted judge API. grok is Grok Build (cursor is
+# the same CLI). claude and pi use those logged-in local CLIs.
+# JUDGE_PROVIDER overrides this for one run.
+provider: grok
 
 roles:
   judge: gemini-3.1-flash-lite   # other text-only judging: source judge, clock patch, evidence agent
@@ -48,9 +52,16 @@ call:
   timeout_seconds: 300           # per request; a call the server never answers is cut and retried, not waited on forever
 
 navigator:
-  max_steps: 8                   # tool calls per biome episode
+  max_steps: 12                  # tool calls per biome episode
   image_width: 640               # frames the navigator sees
 
 evidence_agent:                  # WC003 recheck hunts (eval/evidence_agent.py)
   max_tool_calls: 10             # tool calls per hunt; then it must answer from what it read
   recursion_limit: 30            # hard backstop in graph steps (one model call or one tool call each)
+
+probe:
+  max_source_chars: 120000       # past this, probes see alias windows, not the whole file
+
+capture:
+  biome_yaw_px: 220              # extra orbit after a biome is framed
+  biome_pitch_px: 140            # extra look-from-above / look-from-below

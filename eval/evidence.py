@@ -19,7 +19,7 @@ MIN_LINE_CHARS = 8
 # Share of the quote's substantive lines that must be found in the source.
 MIN_MATCH_SHARE = 0.8
 # A line still matches if this share of it, from its start, is verbatim in
-# the source. Probes garble line tails when copying (seen on kimi-k-3:
+# the source. Probes garble line tails when copying (seen on Model-Z:
 # `jcol(0x5f4326,x,z,0.07anche);` for `...0.07)});`). An invented line
 # (`new THREE.Mesh(palmGeo, mat)` with no palmGeo anywhere) fails early.
 MIN_PREFIX_SHARE = 0.85

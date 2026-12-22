@@ -69,6 +69,17 @@ def _load_config() -> dict:
 CONFIG = _load_config()
 
 
+def provider_name() -> str:
+    """judge.yaml `provider`, or JUDGE_PROVIDER for one run. No built-in default."""
+    override = os.environ.get("JUDGE_PROVIDER")
+    if override:
+        return override.strip()
+    name = CONFIG.get("provider")
+    if not name:
+        raise JudgeConfigError(f"{CONFIG_FILE.name} is missing provider")
+    return str(name)
+
+
 def setting(section: str, key: str):
     """A required value from judge.yaml; a missing one names itself."""
     try:
@@ -386,8 +397,16 @@ def _with_timeout(fn):
 
     worker = threading.Thread(target=run, daemon=True)
     worker.start()
-    worker.join(REQUEST_TIMEOUT)
+    # Do not use Thread.join for the deadline: on this machine join(timeout)
+    # has sat for hours with the worker still alive. Poll is_alive instead
+    # and abandon the daemon thread if the call never returns.
+    deadline = time.monotonic() + REQUEST_TIMEOUT
+    while worker.is_alive() and time.monotonic() < deadline:
+        time.sleep(0.2)
     if worker.is_alive():
+        from harness.status import log
+
+        log(f"      judge     timed out after {REQUEST_TIMEOUT}s")
         raise TimeoutError(f"judge request timed out after {REQUEST_TIMEOUT}s")
     if "error" in box:
         raise box["error"]
@@ -401,7 +420,13 @@ def call_with_retry(fn, model: str | None = None, est_tokens: int = 0):
         _raise_if_unavailable()
         entry = throttle(model, est_tokens)
         try:
+            started = time.monotonic()
             result = _with_timeout(fn)
+            elapsed = time.monotonic() - started
+            if elapsed >= 60:
+                from harness.status import log
+
+                log(f"      judge     slow call {elapsed:.0f}s")
             settle(entry, result)
             return result
         except JudgeUnavailable:
@@ -652,6 +677,14 @@ def invoke_structured(
     est = estimate_tokens(prompt, len(images or []))
     answered_by, fallback_from, reason = model, None, None
     started = time.monotonic()
+    provider = provider_name()
+    if provider != "google":
+        from eval.cli_judge import invoke as cli_invoke
+
+        parsed = cli_invoke(schema, prompt, images, provider)
+        raw = type("CliRaw", (), {"content": parsed.model_dump_json(), "usage_metadata": {}})()
+        log_usage(provider, "vision" if images else "text", len(images or []), raw, time.monotonic() - started)
+        return parsed
     try:
         payload = _answer(schema, content, model, temperature, est)
     except JudgeUnavailable:

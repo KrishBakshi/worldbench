@@ -20,11 +20,12 @@ Order:
                bursts from where the agent left the camera (capture_bursts):
                "near" (the agent's framing) and "far" (zoomed out), each
                BURST_FRAMES frames BURST_GAP_S apart, plus an overlay marking
-               changed pixels. Still frames cannot show motion; WC004 judges
+               changed pixels. After the bursts the camera yaws left/right and
+               pitches high/low, and those extra angles are saved for the
+               visual judge. Still frames cannot show motion; WC004 judges
                motion from these. Bursts use the daytime preview on purpose:
                at night most moving things (rain, fauna, rivers) are not
-               visible at all. Kept deliberately small: one zoom-out, no
-               pivots, no waiting for weather cycles.
+               visible at all. Weather-cycle waits stay out of capture.
 
 Deterministic steps run before the agent so a view is only ever an LLM's
 choice when it has to be. The manifest records the world's sha256; a later
@@ -46,12 +47,12 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from eval.capture.browser import DevToolsBrowser  # noqa: E402
-from eval.capture.llm import JudgeUnavailable  # noqa: E402
+from eval.capture.llm import JudgeUnavailable, setting  # noqa: E402
 from eval.capture.navigator import frame_biome, legend_frame  # noqa: E402
 from eval.capture.preview import build_preview  # noqa: E402
 from harness.status import log  # noqa: E402
 
-MANIFEST_VERSION = 3  # 2: motion bursts; 3: biome frames taken with the HUD hidden
+MANIFEST_VERSION = 5  # 5: Playwright proof episodes; earlier captures are not proof
 BURST_FRAMES = 3
 BURST_GAP_S = 2.0
 ZOOM_OUT_STEPS = -3
@@ -101,7 +102,7 @@ def world_sha(world_html: Path) -> str:
 
 # Brightness is measured on lit scene pixels only. The black void and a dark
 # HUD panel are most of every frame and never change with time of day, so a
-# whole-frame mean squeezed opus-5's day/night range into 7.8-13.8.
+# whole-frame mean squeezed Model-D's day/night range into 7.8-13.8.
 LUMA_VOID_MAX = 12       # grey level at or below which a pixel counts as void
 LUMA_HUD_CROP = 0.2      # left share of the frame dropped (legends sit there)
 
@@ -220,15 +221,17 @@ async def _legend_fallback(browser, day_url, biome, out, outcome) -> bool:
 
 
 async def _register_frame(browser, out, view_id, biome, views_dir, cap_dir, manifest, day_tod, outcome) -> None:
-    """Retake the saved frame with the HUD hidden, take its motion bursts, and
-    record it as the biome's view."""
+    """Retake the saved frame with the HUD hidden, take its motion bursts, then
+    orbit to extra angles so a later judge is not stuck with one camera."""
     log(f"      burst     {view_id}  near + far, {BURST_FRAMES} x {BURST_GAP_S}s")
+    extra_views: list[str] = []
     try:
         # The saved frame is retaken with the HUD hidden: every judge of a
         # biome frame (and the blind check) sees terrain, never the label.
         await browser.hide_hud(True)
         await browser.screenshot(out)
         b = await capture_bursts(browser, views_dir, view_id, out)
+        extra_views = await _biome_angles(browser, biome, views_dir, cap_dir, manifest, day_tod)
         await browser.hide_hud(False)
         rel = lambda p: str(p.relative_to(cap_dir))  # noqa: E731
         extra = {
@@ -236,12 +239,51 @@ async def _register_frame(browser, out, view_id, biome, views_dir, cap_dir, mani
             "overlays": {k: rel(p) for k, p in b["overlays"].items()},
             "motion_fraction": b["motion_fraction"],
             "burst_gap_s": BURST_GAP_S,
+            "angles": extra_views,
         }
     except Exception as exc:  # no burst is a missing motion view, not a lost biome
         extra = {"burst_error": str(exc)[:300]}
+        try:
+            await browser.hide_hud(False)
+        except Exception:
+            pass
     manifest["views"][view_id] = {"path": str(out.relative_to(cap_dir)), "kind": "biome",
                                   "biome": biome["id"], "tod": day_tod, **extra}
     outcome["view"] = view_id
+    outcome["angles"] = extra_views
+
+
+async def _biome_angles(browser, biome, views_dir, cap_dir, manifest, day_tod) -> list[str]:
+    """From the framed camera: yaw left, yaw right, look from above, look from below."""
+    yaw = int(setting("capture", "biome_yaw_px"))
+    pitch = int(setting("capture", "biome_pitch_px"))
+    shots = (
+        ("yaw_left", -yaw, 0),
+        ("yaw_right", yaw, 0),
+        ("high", 0, -pitch),
+        ("low", 0, pitch),
+    )
+    saved: list[str] = []
+    for name, dx, dy in shots:
+        view_id = f"biome_{biome['id']}_{name}"
+        path = views_dir / f"{view_id}.png"
+        try:
+            await browser.orbit(dx, dy)
+            await browser.screenshot(path)
+            await browser.orbit(-dx, -dy)
+        except Exception as exc:
+            log(f"      angle     {view_id}  error: {exc}")
+            continue
+        manifest["views"][view_id] = {
+            "path": str(path.relative_to(cap_dir)),
+            "kind": "biome_angle",
+            "biome": biome["id"],
+            "tod": day_tod,
+            "angle": name,
+        }
+        saved.append(view_id)
+        log(f"      angle     {view_id}")
+    return saved
 
 
 async def _refill(cap_dir: Path, manifest: dict) -> list[str]:
@@ -312,7 +354,7 @@ Answer for every frame by its name ({names})."""
 def identify_biome_frames(cap_dir: Path, manifest: dict, model: str | None = None, only: list[str] | None = None) -> None:
     """Blind check that each agent frame shows its biome: one call, shuffled, neutral names.
 
-    The navigator's own "found" is not trusted (it saved kimi-k-3's volcano as
+    The navigator's own "found" is not trusted (it saved Model-Z's volcano as
     the swamp at confidence 1.0), and asking a judge "does this show the swamp?"
     got yes on all 30 frames across three models. Here the judge is never told
     which biome a frame was meant to be; a frame counts only if its answer
@@ -436,7 +478,7 @@ def capture(output_dir: Path, *, force: bool = False, model: str | None = None) 
     ):
         manifest = existing
         # A reused capture must not carry failed episodes forward (a quota
-        # error on grok-4-6 would otherwise stick to that world forever).
+        # error on Model-W would otherwise stick to that world forever).
         errored = [bid for bid, b in manifest.get("biomes", {}).items() if b.get("status") == "error"]
         if errored:
             log(f"      capture   redo failed episodes: {', '.join(errored)}")
@@ -446,7 +488,13 @@ def capture(output_dir: Path, *, force: bool = False, model: str | None = None) 
             log("      capture   reuse manifest (same world.html)")
     else:
         cap_dir.mkdir(parents=True, exist_ok=True)
-        manifest = asyncio.run(_capture(world_html, cap_dir, model))
+        preview = cap_dir / "preview.html"
+        if not preview.is_file():
+            preview.write_text(world_html.read_text(encoding="utf-8"), encoding="utf-8")
+        from eval.capture.playwright_proof import collect
+
+        log("      capture   playwright proof episodes")
+        manifest = collect(output_dir, preview, world_sha(world_html))
     if not manifest.get("identified"):
         identify_biome_frames(cap_dir, manifest, model)
     manifest_path(output_dir).write_text(json.dumps(manifest, indent=2), encoding="utf-8")

@@ -7,7 +7,7 @@ a curated subset to an LLM agent.
 
 The server has no coordinate drag, so orbit/pan/zoom dispatch synthetic
 pointer and wheel events on the world's canvas. OrbitControls does not check
-isTrusted, which was verified on opus-5, kimi-k-3 and gpt-5-6-sol.
+isTrusted, which was verified on Model-D, Model-Z and Model-T.
 """
 
 from __future__ import annotations

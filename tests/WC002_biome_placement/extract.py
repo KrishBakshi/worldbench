@@ -10,6 +10,7 @@ if str(Path(__file__).resolve().parents[2]) not in sys.path:
 from llm import ExtractedGraph, invoke_structured, load_prompt
 
 from eval.capture.llm import extract_model_name  # noqa: E402
+from eval.source_view import probe_source  # noqa: E402
 
 BIOME_LABELS = {
     "mountains": "Snow Mountains",
@@ -36,6 +37,6 @@ def extract_graph(js: str, model: str | None = None) -> ExtractedGraph:
     prompt = load_prompt("extract.md").replace("{biome_list}", biome_list)
     return invoke_structured(
         ExtractedGraph,
-        prompt + "\n\nSOURCE:\n" + js,
+        prompt + "\n\nSOURCE:\n" + probe_source(js, list(BIOME_LABELS) + list(BIOME_LABELS.values())),
         model=extract_model_name(model),
     )

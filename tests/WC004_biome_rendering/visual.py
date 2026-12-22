@@ -42,7 +42,7 @@ from eval.capture.llm import JudgeUnavailable  # noqa: E402
 from llm import load_templates  # noqa: E402
 
 LABELS = {b["id"]: b["label"] for b in BIOMES}
-VISUAL_MOTION_KINDS = frozenset({"weather", "water", "terrain"})
+VISUAL_MOTION_KINDS = frozenset({"weather", "water", "terrain", "fauna"})
 
 
 class MotionReport(BaseModel):
@@ -80,6 +80,7 @@ def judge_all(
                 motion_items=movers or None,
                 bursts=bursts or None,
                 burst_gap=gap,
+                biome_id=biome_id,
             )
             looks[biome_id] = confirm(report, manifest, biome_id)
         except JudgeUnavailable:

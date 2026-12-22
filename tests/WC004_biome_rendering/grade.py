@@ -15,6 +15,7 @@ if str(_ROOT) not in sys.path:
 from eval.capture.judge import VisualReport  # noqa: E402
 from eval.evidence import in_source  # noqa: E402
 from eval.frame_loop import runs_every_frame  # noqa: E402
+from eval.implied import apply_penalties, hit_rate  # noqa: E402
 
 POINTS_PER_BIOME = 10
 
@@ -27,15 +28,17 @@ POINTS_PER_BIOME = 10
 LOOK_CODE, LOOK_VISUAL = 0.5, 0.5
 MOTION_SHARE = 0.5
 MOTION_CODE, MOTION_VISUAL = 0.5, 0.5
+BOTH_SHARE = 1.0
+ONE_WITNESS_SHARE = 0.0
 # A VLM "it moves" only counts if at least this share of a burst's pixels
 # changed; a model can read motion into three identical frames.
-MIN_MOTION_FRACTION = 0.001
+MIN_MOTION_FRACTION = 0.01
 # Expected axes where "present and on the right axis" is enough; nothing has
 # to visibly travel (hanging mist, idle fauna).
 _NO_TRAVEL_AXES = {"still", "n/a", "grounded"}
 # Only these kinds get a frames verdict on motion (see visual.py); others,
 # mainly fauna, are scored on code motion alone.
-VISUAL_MOTION_KINDS = frozenset({"weather", "water", "terrain"})
+VISUAL_MOTION_KINDS = frozenset({"weather", "water", "terrain", "fauna"})
 
 _BARE_BIOME_TOKEN = re.compile(r"^(?:BIOMES\.)?\w+\.id,?$")
 _WAYPOINT = re.compile(r"^\{\s*x\s*:\s*[-0-9.]+,\s*z\s*:\s*[-0-9.]+\s*\},?$")
@@ -123,6 +126,7 @@ def grade_reports(
     source_normalized: str | None = None,
     motion: dict | None = None,
     js: str | None = None,
+    proof_only: bool = False,
 ) -> CheckResult:
     """visual: per-biome VisualReport (None = code-only regrade of an old run).
     motion: per-biome visual.MotionReport (or an unavailable/error dict); None = code-only motion.
@@ -142,7 +146,7 @@ def grade_reports(
         card = _grade_one(
             biome_id, templates, reports.get(biome_id), (visual or {}).get(biome_id),
             source_normalized, visual is not None,
-            (motion or {}).get(biome_id), motion is not None, js,
+            (motion or {}).get(biome_id), motion is not None, js, proof_only,
         )
         biome_scores[biome_id] = card["score"]
         total += card["score"]
@@ -241,7 +245,7 @@ def _reject_reason(evidence: str, *, allow_config: bool = False) -> str | None:
     # legend/HUD rows). Checks on *how* code is written (config_table,
     # no_constructor, dart_throw) were removed: they were keyed to helper
     # names like addBlock/pb/terra.add and rejected data-driven worlds
-    # wholesale (opus-5: 45 of its WC004 losses were no_constructor on
+    # wholesale (Model-D: 45 of its WC004 losses were no_constructor on
     # entries like `{t:'deer',n:9,...}` consumed by a generic builder).
     # Whether something is really built is what the frames judge; the quote
     # must still be in the source (eval/evidence.py).
@@ -416,8 +420,11 @@ def _grade_one(
     motion=None,
     use_motion: bool = False,
     js: str | None = None,
+    proof_only: bool = False,
 ) -> dict:
-    if not isinstance(report, BiomeRenderReport):
+    if proof_only:
+        report = BiomeRenderReport(biome=biome_id, entities={}, must_not_present={}, aliases=[])
+    elif not isinstance(report, BiomeRenderReport):
         err = report.get("error", "no report") if isinstance(report, dict) else "no report"
         return _failed("probe_failed", err)
     if use_visual and not isinstance(visual, VisualReport):
@@ -432,6 +439,13 @@ def _grade_one(
     seen_leaks = {x.id: x for x in visual.leaks} if use_visual else {}
     look_code, look_visual = (LOOK_CODE, LOOK_VISUAL) if use_visual else (1.0, 0.0)
     motion_code, motion_visual = (MOTION_CODE, MOTION_VISUAL) if use_motion else (1.0, 0.0)
+    separated = bool(
+        use_visual
+        and visual.biome_separated
+        and visual.shows_biome
+        and visual.biome_land_share >= 0.55
+        and visual.foreign_land_share <= 0.40
+    )
     # An unavailable/errored motion report leaves every sighting missing, so the
     # visual half of motion is lost, like the look half for an unframed biome.
     # That report is a plain {"error": ...} dict, and a dict *has* `.items` (the
@@ -451,15 +465,33 @@ def _grade_one(
     for entity in entities:
         v = _grade_entity(entity, report.entities.get(entity["id"]), used_hashes, source_normalized, js)
         sighting = seen.get(entity["id"])
-        visual_ok = bool(sighting and sighting.visible)
-        look_credit = look_code * v["look_ok"] + look_visual * visual_ok
+        visual_ok = bool(separated and sighting and sighting.visible)
+        if proof_only:
+            look_credit = 1.0 if visual_ok else 0.0
+        elif use_visual:
+            if v["look_ok"] and visual_ok:
+                look_credit = BOTH_SHARE
+            elif v["look_ok"] or visual_ok:
+                look_credit = ONE_WITNESS_SHARE
+            else:
+                look_credit = 0.0
+        else:
+            look_credit = float(v["look_ok"])
         motion_seen = None
         if v["motion_ok"] is None:
             credit = look_credit
         else:
-            if use_motion and entity.get("kind") in VISUAL_MOTION_KINDS:
+            if proof_only:
                 motion_seen = _visual_motion_ok(entity, moved.get(entity["id"]), fractions)
-                motion_credit = motion_code * v["motion_ok"] + motion_visual * motion_seen
+                motion_credit = 1.0 if motion_seen else 0.0
+            elif use_motion and entity.get("kind") in VISUAL_MOTION_KINDS:
+                motion_seen = _visual_motion_ok(entity, moved.get(entity["id"]), fractions)
+                if v["motion_ok"] and motion_seen:
+                    motion_credit = BOTH_SHARE
+                elif v["motion_ok"] or motion_seen:
+                    motion_credit = ONE_WITNESS_SHARE
+                else:
+                    motion_credit = 0.0
             else:
                 motion_seen = None
                 motion_credit = float(v["motion_ok"])
@@ -498,7 +530,7 @@ def _grade_one(
         code_leak, why = _grade_leak(judgement, source_normalized)
         sighting = seen_leaks.get(item["id"])
         visual_leak = bool(sighting and sighting.visible)
-        if code_leak or visual_leak:
+        if (visual_leak if proof_only else (code_leak or visual_leak)):
             points = round(unit * float(item.get("weight", 1)), 2)
             score -= points
             lost.append({
@@ -514,7 +546,9 @@ def _grade_one(
             })
 
     biome_seen = bool(use_visual and (visual.shows_biome or visual.biome_visible))
-    if not any_code and not report.aliases and not biome_seen:
+    if proof_only and not biome_seen:
+        return _failed("biome_absent", "no rendered proof of this biome")
+    if not proof_only and not any_code and not report.aliases and not biome_seen:
         return _failed("biome_absent", "no code evidence and not visible in any frame")
 
     card = {
@@ -527,4 +561,14 @@ def _grade_one(
     if use_visual:
         card["shows_biome"] = visual.shows_biome
         card["biome_visible"] = visual.biome_visible
+        implied_rate, implied_missing = hit_rate(visual.implied, biome_id)
+        penalized, notes = apply_penalties(card["score"], separated=separated, implied_rate=implied_rate)
+        card["score"] = round(penalized, 2)
+        card["implied_rate"] = round(implied_rate, 2)
+        card["implied_missing"] = implied_missing
+        card["biome_land_share"] = visual.biome_land_share
+        card["foreign_land_share"] = visual.foreign_land_share
+        for note in notes:
+            card["lost"].append({"id": note, "kind": "reasoning", "why": note, "points": POINTS_PER_BIOME})
+        card["passed"] = not card["lost"]
     return card

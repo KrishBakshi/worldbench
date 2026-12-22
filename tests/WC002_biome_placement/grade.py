@@ -8,8 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from llm import CheckResult, ExtractedGraph
 
-# Per biome: 1 point for being covered at all, 1 for correct placement.
-# An uncovered biome scores 0/2 and is drawn as "not covered", not as a fail.
+# Per biome: 2 points only when the biome is covered AND its placement rules
+# pass. A covered but misplaced biome scores 0: presence without the
+# geographic relation is not partial credit.
 COVERAGE_POINTS = 1
 PLACEMENT_POINTS = 1
 POINTS_PER_BIOME = COVERAGE_POINTS + PLACEMENT_POINTS
@@ -17,15 +18,20 @@ POINTS_PER_BIOME = COVERAGE_POINTS + PLACEMENT_POINTS
 RULES = {
     "mountains": {"must_connect": ["forest"], "higher_than": ["forest", "highlands", "jungle", "grassland", "delta"]},
     "forest": {"must_connect": ["mountains", "highlands"], "higher_than": ["highlands", "jungle", "grassland", "delta"]},
-    "highlands": {"must_connect": ["forest", "jungle"], "higher_than": ["jungle", "grassland", "delta"]},
-    "jungle": {"must_connect": ["highlands", "grassland", "swamp"], "higher_than": ["grassland", "delta"]},
-    "swamp": {"must_connect": ["jungle"], "must_not_connect": ["delta"]},
-    "grove": {"must_connect_any": ["highlands", "grassland"]},
+    "highlands": {"must_connect": ["forest", "jungle"], "higher_than": ["jungle", "grassland", "grove", "delta"]},
+    "jungle": {"must_connect": ["highlands", "grassland", "swamp"], "higher_than": ["grassland", "swamp", "delta"]},
+    "swamp": {"must_connect": ["jungle"], "must_not_connect": ["delta", "desert"]},
+    "grove": {"must_connect_any": ["highlands", "grassland"], "must_not_connect": ["desert"]},
     "grassland": {"must_connect": ["jungle", "delta"], "higher_than": ["delta"]},
     "delta": {"must_connect": ["grassland"]},
-    "desert": {"must_not_connect": ["mountains", "forest", "highlands", "jungle", "delta"]},
-    "volcano": {"must_not_connect": ["mountains", "forest", "highlands", "grassland", "delta"]},
+    "desert": {
+        "must_not_connect": ["mountains", "forest", "highlands", "jungle", "delta", "grove", "swamp", "volcano"],
+        "higher_than": ["delta"],
+    },
+    "volcano": {"must_not_connect": ["mountains", "forest", "highlands", "grassland", "delta", "desert", "jungle", "swamp"]},
 }
+# forest must stay a foothill band, not a shortcut onto the plains.
+RULES["forest"]["must_not_connect"] = ["grassland"]
 
 
 def grade_graph(graph: ExtractedGraph, covered: dict[str, bool] | None = None) -> CheckResult:
@@ -201,7 +207,9 @@ def _grade_one(bid: str, rules: dict, adj: dict, rank: dict, evidence: str, cove
 
     ok = not lost
     return {
-        "score": COVERAGE_POINTS + (PLACEMENT_POINTS if ok else 0),
+        # A covered but misplaced biome earns nothing. Presence without the
+        # geographic relation is not a partial success.
+        "score": (COVERAGE_POINTS + PLACEMENT_POINTS) if ok else 0,
         "max_score": POINTS_PER_BIOME,
         "passed": ok,
         "covered": True,

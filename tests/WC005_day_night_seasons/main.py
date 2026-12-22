@@ -49,10 +49,8 @@ def check_day_night_seasons(
     out_dir: Path | None = None,
     model: str | None = None,
 ) -> CheckResult:
-    report = probe_cycle(html_path, model)
     visual = judge_cycle(html_path, model)
-    js = strip_html(html_path)
-    result = grade_report(report, visual, normalize(js), js)
+    result = grade_report({"proof_only": True}, visual, None, None)
     dest = Path(out_dir) if out_dir is not None else Path(html_path).parent
     result.details["artifacts"] = write_artifacts(dest, report, result, visual)
     return result

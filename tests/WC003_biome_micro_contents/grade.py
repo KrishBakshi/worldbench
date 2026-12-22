@@ -13,6 +13,7 @@ if str(_ROOT) not in sys.path:
     sys.path.append(str(_ROOT))
 from eval.capture.judge import VisualReport  # noqa: E402
 from eval.evidence import in_source  # noqa: E402
+from eval.implied import apply_penalties, hit_rate  # noqa: E402
 
 POINTS_PER_BIOME = 10
 MAX_SCORE = POINTS_PER_BIOME * len(BIOME_IDS)
@@ -20,6 +21,9 @@ MAX_SCORE = POINTS_PER_BIOME * len(BIOME_IDS)
 # Each item's points split between what the code builds (quote checked
 # against the source) and what the daytime frames show. Either half alone
 # is partial credit: code that never renders, or a render the probe missed.
+# Full credit needs both witnesses. One witness alone is a weak partial.
+BOTH_SHARE = 1.0
+ONE_WITNESS_SHARE = 0.0
 CODE_SHARE = 0.5
 VISUAL_SHARE = 0.5
 
@@ -60,6 +64,7 @@ def grade_reports(
     biome_ids: tuple[str, ...] | None = None,
     visual: dict[str, VisualReport | dict] | None = None,
     source_normalized: str | None = None,
+    proof_only: bool = False,
 ) -> CheckResult:
     """visual: per-biome VisualReport (None = code-only regrade of an old run).
     source_normalized: eval.evidence.normalize(js); None skips the quote check."""
@@ -74,7 +79,9 @@ def grade_reports(
     for biome_id in selected:
         req = load_requirements(biome_id)
         report = reports.get(biome_id)
-        card = _grade_one(biome_id, req, report, (visual or {}).get(biome_id), source_normalized, visual is not None)
+        card = _grade_one(
+            biome_id, req, report, (visual or {}).get(biome_id), source_normalized, visual is not None, proof_only
+        )
         biome_scores[biome_id] = card["score"]
         total += card["score"]
         hits = [row["id"] for row in card["earned"]]
@@ -164,7 +171,7 @@ def _reject_reason(evidence: str) -> str | None:
     # legend/HUD rows). Checks on *how* code is written (config_table,
     # no_constructor, dart_throw) were removed: they were keyed to helper
     # names like addBlock/pb/terra.add and rejected data-driven worlds
-    # wholesale (opus-5: 45 of its WC004 losses were no_constructor on
+    # wholesale (Model-D: 45 of its WC004 losses were no_constructor on
     # entries like `{t:'deer',n:9,...}` consumed by a generic builder).
     # Whether something is really built is what the frames judge; the quote
     # must still be in the source (eval/evidence.py).
@@ -225,8 +232,11 @@ def _grade_one(
     visual,
     source_normalized: str | None,
     use_visual: bool,
+    proof_only: bool = False,
 ) -> dict:
-    if not isinstance(report, BiomeMicroReport):
+    if proof_only:
+        report = BiomeMicroReport(biome=biome_id, must_present={}, must_not_present={}, aliases=[])
+    elif not isinstance(report, BiomeMicroReport):
         err = report.get("error", "no report") if isinstance(report, dict) else "no report"
         return _failed(biome_id, "probe_failed", err)
     if use_visual and not isinstance(visual, VisualReport):
@@ -239,7 +249,13 @@ def _grade_one(
     unit = POINTS_PER_BIOME / total_weight
     seen = {s.id: s for s in visual.items} if use_visual else {}
     seen_leaks = {s.id: s for s in visual.leaks} if use_visual else {}
-    code_share, visual_share = (CODE_SHARE, VISUAL_SHARE) if use_visual else (1.0, 0.0)
+    separated = bool(
+        use_visual
+        and visual.biome_separated
+        and visual.shows_biome
+        and visual.biome_land_share >= 0.55
+        and visual.foreign_land_share <= 0.40
+    )
 
     earned, lost = [], []
     code_hits = 0
@@ -248,10 +264,20 @@ def _grade_one(
         judgement = report.must_present.get(item["id"])
         code_ok, why = _presence(judgement, source_normalized)
         sighting = seen.get(item["id"])
-        visual_ok = bool(sighting and sighting.visible)
+        visual_ok = bool(separated and sighting and sighting.visible)
         code_hits += code_ok
         points = round(unit * _weight(item), 2)
-        got = round(points * (code_share * code_ok + visual_share * visual_ok), 2)
+        if proof_only:
+            got = round(points * (1.0 if visual_ok else 0.0), 2)
+        elif use_visual:
+            if code_ok and visual_ok:
+                got = round(points * BOTH_SHARE, 2)
+            elif code_ok or visual_ok:
+                got = round(points * ONE_WITNESS_SHARE, 2)
+            else:
+                got = 0.0
+        else:
+            got = round(points * (1.0 if code_ok else 0.0), 2)
         score += got
         row = {
             "id": item["id"],
@@ -269,7 +295,12 @@ def _grade_one(
         else:
             # Partial credit rows stay in `lost` (with their `earned`) so the
             # scorecard shows which half was missing.
-            row["why"] = why if not code_ok else "not_visible"
+            if use_visual and not separated:
+                row["why"] = "biome_not_separated"
+            elif not code_ok:
+                row["why"] = why
+            else:
+                row["why"] = "not_visible"
             lost.append(row)
 
     for item in leak_items:
@@ -277,7 +308,7 @@ def _grade_one(
         code_leak, _ = _presence(judgement, source_normalized)
         sighting = seen_leaks.get(item["id"])
         visual_leak = bool(sighting and sighting.visible)
-        if code_leak or visual_leak:
+        if (visual_leak if proof_only else (code_leak or visual_leak)):
             points = round(unit * _weight(item), 2)
             score -= points
             lost.append({
@@ -294,7 +325,9 @@ def _grade_one(
 
     # Absent biome: nothing built for it in code and nothing seen in the frames.
     biome_seen = bool(use_visual and (visual.shows_biome or visual.biome_visible))
-    if code_hits == 0 and not report.aliases and not biome_seen:
+    if proof_only and not biome_seen:
+        return _failed(biome_id, "biome_absent", "no rendered proof of this biome")
+    if not proof_only and code_hits == 0 and not report.aliases and not biome_seen:
         return _failed(biome_id, "biome_absent", "no code evidence and not visible in any frame")
 
     card = {
@@ -313,4 +346,16 @@ def _grade_one(
         card.update(score=0.0, passed=False, ocean_over_void=True)
         card["lost"].append({"id": "ocean_over_void", "kind": "physics", "why": "ocean_over_void",
                              "points": POINTS_PER_BIOME, "evidence": "ocean sheet extends over the void with no blocks beneath"})
+        return card
+    if use_visual:
+        implied_rate, implied_missing = hit_rate(visual.implied, biome_id)
+        penalized, notes = apply_penalties(card["score"], separated=separated, implied_rate=implied_rate)
+        card["score"] = round(penalized, 2)
+        card["implied_rate"] = round(implied_rate, 2)
+        card["implied_missing"] = implied_missing
+        card["biome_land_share"] = visual.biome_land_share
+        card["foreign_land_share"] = visual.foreign_land_share
+        for note in notes:
+            card["lost"].append({"id": note, "kind": "reasoning", "why": note, "points": POINTS_PER_BIOME})
+        card["passed"] = not card["lost"]
     return card

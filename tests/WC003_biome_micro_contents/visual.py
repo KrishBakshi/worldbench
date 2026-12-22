@@ -50,6 +50,7 @@ def judge_all(html_path: str, biome_ids: tuple[str, ...], model: str | None = No
                     req.get("must_not_present", []),
                     OCEAN_QUESTION if biome_id == "delta" else None,
                     model,
+                    biome_id=biome_id,
                 ),
                 manifest,
                 biome_id,

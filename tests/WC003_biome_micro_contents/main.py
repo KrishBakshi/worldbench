@@ -85,16 +85,11 @@ def check_biome_micro_contents(
     biome_ids: tuple[str, ...] | None = None,
 ) -> CheckResult:
     selected = biome_ids or BIOME_IDS
-    reports = probe_all(html_path, model, selected)
-    raise_if_mostly_failed(reports, "code probe")
+    # Proof is the rendered episode, not a source probe.
+    reports = {}
     visual = judge_all(html_path, selected, model)
     raise_if_mostly_failed(visual, "visual judge")
-    source = normalize(strip_html(html_path))
-    # Items the frames show but the one-shot probe's code half rejected get an
-    # agentic second look (recheck.py); confirmed evidence is patched in and
-    # graded like any other quote.
-    rechecks = recheck(html_path, reports, visual, selected, source, model)
-    result = grade_reports(reports, selected, visual, source)
+    result = grade_reports(reports, selected, visual, None, proof_only=True)
     dest = Path(out_dir) if out_dir is not None else Path(html_path).parent
     result.details["artifacts"] = write_artifacts(dest, reports, result, visual)
     if rechecks:

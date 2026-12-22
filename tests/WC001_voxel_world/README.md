@@ -49,11 +49,11 @@ Judges the shared capture frames (see the top-level README): the daytime overvie
 - `non_voxel`: smooth or curved terrain instead of chunky cubes
 - `water_void`: a water sheet running out over the void with nothing under it
 
-Weather, particles, clouds, mist, the sun and moon, and UI are never defects. On opus-5, most flagged views were clouds called `non_voxel` and falling particles called `floating_blocks`.
+Weather, particles, clouds, mist, the sun and moon, and UI are never defects. On Model-D, most flagged views were clouds called `non_voxel` and falling particles called `floating_blocks`.
 
 A first-pass flag is re-voted twice and kept only on a majority. The score is `20 x clean / judged`, so the maximum doesn't depend on how many frames were captured.
 
-`water_void` is scored once per world, not once per frame. A single ocean sheet shows up in most views: on kimi-k-3 it appeared in 6 of 15, and counting it per frame cost that one defect two thirds of the test. When at least two orbit views agree, it is reported as `ocean_void`.
+`water_void` is scored once per world, not once per frame. A single ocean sheet shows up in most views: on Model-Z it appeared in 6 of 15, and counting it per frame cost that one defect two thirds of the test. When at least two orbit views agree, it is reported as `ocean_void`.
 
 ## Scoring formulas
 

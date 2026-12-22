@@ -33,7 +33,7 @@ if str(_ROOT) not in sys.path:
 from eval.capture.llm import invoke_structured  # noqa: E402
 from eval.evidence import in_source, normalize, strip_to_js  # noqa: E402
 
-PASS_PROBABILITY = 0.5
+PASS_PROBABILITY = 0.85
 
 # 20 points. Island physics outweighs the lattice, as it did in the regex version.
 ITEMS = [
@@ -49,6 +49,15 @@ ITEMS = [
     {"id": "water_bed", "points": 5, "label": "Still water sits on solid terrestrial blocks (sand/stone/dirt/bedrock) beneath it, not a flat sheet over the void"},
     {"id": "grounded_props", "points": 3, "label": "Flora, fauna and structures are placed on the island's own cells, not thrown at random world coordinates"},
 ]
+# Unlisted by the generation brief. A finished voxel island still needs them.
+# Each miss subtracts IMPLIED_PENALTY from the 20, after the listed items.
+IMPLIED_ITEMS = [
+    {"id": "closed_underside", "label": "The island has a closed underside or foundation, not a thin open shell"},
+    {"id": "cliff_strata", "label": "Cliffs and columns show stacked or banded rock, not one extruded wall"},
+    {"id": "water_banks", "label": "Still water meets a bank, rim or shore, not a color change on a flat plate"},
+    {"id": "contact_support", "label": "Props and structures are supported by the cells under them"},
+]
+IMPLIED_PENALTY = 3
 MAX_SCORE = sum(item["points"] for item in ITEMS)
 
 PROMPT = """You judge the source of a Three.js world that was asked to be a Minecraft-like
@@ -65,7 +74,12 @@ For each item, read the code and return:
 
 Be skeptical: a flat water plane at sea level with no blocks under it is a sheet
 over the void (low water_bed). A heightfield built from one tall box per cell is
-not stacked columns.
+not stacked columns. A function header, a constant, or a stored height is not
+construction. Probability below 0.85 is a fail.
+
+The brief did not list every structural detail. Also judge these implied items
+the same way. A missing implied detail is a reasoning fault:
+{implied}
 
 ITEMS:
 {items}
@@ -91,6 +105,7 @@ class ItemVerdict(BaseModel):
 
 class VoxelVerdict(BaseModel):
     items: list[ItemVerdict]
+    implied: list[ItemVerdict] = []
 
 
 def grade(verdict: VoxelVerdict, source: str) -> dict:
@@ -103,10 +118,10 @@ def grade(verdict: VoxelVerdict, source: str) -> dict:
         prob = v.probability if v else 0.0
         quoted = bool(v and v.evidence)
         verified = quoted and in_source(v.evidence, src)
-        # Probability only turns into points when the quote backing it is real.
-        earned = round(item["points"] * prob, 2) if verified else 0.0
-        earned_total += earned
+        # Full points only on a hard pass with a real construction quote.
         passed = verified and prob >= PASS_PROBABILITY
+        earned = float(item["points"]) if passed else 0.0
+        earned_total += earned
         if not passed:
             missing.append(item["id"])
         rows.append({
@@ -121,14 +136,39 @@ def grade(verdict: VoxelVerdict, source: str) -> dict:
             "evidence": v.evidence if v else "",
             "reason": v.reason if v else "no verdict",
         })
-    score = round(earned_total, 2)
-    return {"score": score, "max_score": MAX_SCORE, "items": rows, "missing": missing}
+    implied_rows = []
+    implied_by_id = {v.id: v for v in verdict.implied}
+    for item in IMPLIED_ITEMS:
+        v = implied_by_id.get(item["id"])
+        prob = v.probability if v else 0.0
+        quoted = bool(v and v.evidence)
+        verified = quoted and in_source(v.evidence, src)
+        passed = verified and prob >= PASS_PROBABILITY
+        if not passed:
+            earned_total -= IMPLIED_PENALTY
+            missing.append(item["id"])
+        implied_rows.append({
+            "id": item["id"],
+            "label": item["label"],
+            "probability": prob,
+            "evidence_verified": verified,
+            "passed": passed,
+            "evidence": v.evidence if v else "",
+            "reason": v.reason if v else "no verdict",
+        })
+    score = round(max(0.0, earned_total), 2)
+    return {"score": score, "max_score": MAX_SCORE, "items": rows, "implied": implied_rows, "missing": missing}
 
 
 def check_voxel_judge(html_path: str, out_dir: Path | None = None, model: str | None = None) -> CheckResult:
     source = strip_to_js(html_path)
     items = "\n".join(f"- {i['id']}: {i['label']}" for i in ITEMS)
-    verdict = invoke_structured(VoxelVerdict, PROMPT.replace("{items}", items).replace("{source}", source), model=model)
+    implied = "\n".join(f"- {i['id']}: {i['label']}" for i in IMPLIED_ITEMS)
+    verdict = invoke_structured(
+        VoxelVerdict,
+        PROMPT.replace("{items}", items).replace("{implied}", implied).replace("{source}", source),
+        model=model,
+    )
     card = grade(verdict, source)
     passed = not card["missing"]
     reason = (
@@ -151,7 +191,7 @@ def check_voxel_judge(html_path: str, out_dir: Path | None = None, model: str | 
 if __name__ == "__main__":
     from harness.status import log
 
-    html_path = sys.argv[1] if len(sys.argv) > 1 else "inputs/opus-5/world.html"
+    html_path = sys.argv[1] if len(sys.argv) > 1 else "inputs/model-d/world.html"
     out_dir = Path(sys.argv[2]) / f"{Path(html_path).parent.name}__WC001_voxel_world" if len(sys.argv) > 2 else None
     log(f"WC001  voxel judge  {html_path}")
     result = check_voxel_judge(html_path, out_dir)

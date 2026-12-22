@@ -54,7 +54,7 @@ A biome is covered when either source shows it (`coverage.py`):
 - **Source:** the classify step marks it present, and the layout code it quotes really appears in the source (`eval/evidence.py`).
 - **Frames:** the capture's blind check identified that biome's frame as that biome without being told which it was meant to be.
 
-One classify call used to decide this alone, and it missed opus-5's ocean.
+One classify call used to decide this alone, and it missed Model-D's ocean.
 
 The old keyword-coverage test searched the JS for biome keywords. Every scored model got 10/10, and a one-line file with no world (`const pine=1,canopy=2,...,lava=9`) also got 10/10.
 
@@ -62,8 +62,8 @@ The old keyword-coverage test searched the JS for biome keywords. Every scored m
 
 2 points per biome, max 20:
 
-- 1 point for being covered.
-- 1 point if all of its placement rules pass.
+- 2 points only when the biome is covered and every placement rule passes.
+- A covered biome that fails any placement rule scores 0.
 
 An uncovered biome scores 0/2 and is drawn as "not covered". Rules that point at an uncovered biome are skipped rather than failed. That biome already lost its own two points, and failing every neighbour's rule too would charge one absence 4–5 times. An empty graph now scores 0; before this change, desert and volcano passed by default and earned 2.
 
@@ -86,7 +86,7 @@ Elevation is the extracted `elevation_order` list: earlier = higher.
 
 ## Scoring formulas
 
-WC002 is worth **20** (10 biomes × 2 points). The arithmetic is counting and set logic, plus one rank comparison. There are no logarithms, exponentials or fractional weights; every per-biome score is 0, 1 or 2.
+WC002 is worth **20** (10 biomes × 2 points). The arithmetic is counting and set logic, plus one rank comparison. There are no logarithms, exponentials or fractional weights; every per-biome score is 0 or 2.
 
 ### Coverage (`coverage.py`)
 

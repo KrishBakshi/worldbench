@@ -8,7 +8,7 @@ to outputs/<model>/.repair_backups/<UTC time>/ first.
 
 Usage:
     uv run python scripts/regrade_probes.py --tests WC004 WC005 --all --note "frame-loop motion check"
-    uv run python scripts/regrade_probes.py --tests WC004 claude-opus-5
+    uv run python scripts/regrade_probes.py --tests WC004 Model-D
 """
 
 from __future__ import annotations

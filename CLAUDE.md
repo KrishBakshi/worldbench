@@ -68,7 +68,7 @@ property of the world.
     and the one real same-line case was a whole-water bob quoted as river
     flow — rejected for the wrong reason, but rightly. WC005 measures "does X change" from pixels
     (brightness, frame diff, chromaticity) rather than asking the VLM: on
-    kimi-k-3 the VLM called lighting "identical" across frames whose mean
+    Model-Z the VLM called lighting "identical" across frames whose mean
     brightness was 11.9 / 35.0 / 11.6 / 11.5.
   - WC003 **rechecks code/frames disagreements** (`recheck.py`): a
     `must_present` item the frames show but the one-shot probe's code half
@@ -447,7 +447,7 @@ property of the world.
       lighting would hand WC005 a cycle the model never wrote.
     - `run.py` — renders tod 0/.25/.5/.75 and takes the **brightest** as
       day (`pick_day_tod`) instead of trusting the patch's phase mapping.
-      On kimi-k-3 the patch mapped noon to tod .25 (dropped a +0.6 offset);
+      On Model-Z the patch mapped noon to tod .25 (dropped a +0.6 offset);
       the brightness pick caught it. Then overview, 4 orbit directions, 4
       seasons, then the agent. Deterministic views before agent views.
     - `hook.js` — init script: seeded `Math.random` (an unseeded world
@@ -464,7 +464,7 @@ property of the world.
       zoom / save / give_up), "caveman mode": fresh short context per
       biome, terse prompt, one tool call per turn, only the newest frame
       kept as an image, filtered a11y tree, 8-step budget. **Its "found"
-      is not trusted**: on kimi-k-3 it saved the volcano as "Backwater
+      is not trusted**: on Model-Z it saved the volcano as "Backwater
       Swamp" at confidence 1.0 — judges re-confirm `shows_biome`.
       **Legend fallback**: when an episode gives up (or the blind check
       rejects its frame) after clicking a legend entry, capture reloads,
@@ -756,7 +756,7 @@ property of the world.
   `cohere/north-mini-code:free`, `thinkingmachines/inkling:free`.
   This restriction is about Claude's own dev-loop testing, not about what
   models the harness evaluates for real — `inputs/` already holds real
-  paid-model outputs (opus-5, gpt-5-6-sol, grok-4-6, etc.) and that's the
+  paid-model outputs (Model-D, Model-T, Model-W, etc.) and that's the
   actual point of worldbench; don't apply this rule to real evaluation
   runs the user asks for.
 
